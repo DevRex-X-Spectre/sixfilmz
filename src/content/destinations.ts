@@ -1,4 +1,4 @@
-import type { Discipline, MediaKind, PageId, Placement, SectionId } from "./types";
+import type { Discipline, MediaKind, PageId, Placement, SectionId } from "./types.js";
 
 /**
  * Registry of every place on the public site that renders portfolio media.

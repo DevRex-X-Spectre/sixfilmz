@@ -1,5 +1,5 @@
-import { GALLERY_FEATURE_POSITIONS, destinationId } from "./destinations";
-import type { Aspect, Discipline, MediaItem, MediaRef, Placement, Project } from "./types";
+import { GALLERY_FEATURE_POSITIONS, destinationId } from "./destinations.js";
+import type { Aspect, Discipline, MediaItem, MediaRef, Placement, Project } from "./types.js";
 
 /**
  * Turns manifest projects into the ready-to-render structures the public

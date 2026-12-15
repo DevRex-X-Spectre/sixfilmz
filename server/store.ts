@@ -1,14 +1,16 @@
-import { isManifest } from "../src/content/manifest";
-import type { Manifest } from "../src/content/types";
-import { HttpError } from "./http";
+import { isManifest } from "../src/content/manifest.js";
+import type { Manifest } from "../src/content/types.js";
+import { HttpError } from "./http.js";
+import type { ObjectStore } from "./r2.js";
 
 /**
  * Manifest persistence in R2 with backup protection:
  *
  * - Every write first copies the current manifest to `metadata/backups/`.
- * - Writes are conditional on the ETag that was read (optimistic
- *   concurrency), so two concurrent edits can never silently overwrite each
- *   other; conflicting writes are retried against the fresh manifest.
+ * - Writes are conditional on the ETag that was read (S3 `If-Match`), and the
+ *   very first write on `If-None-Match: *`, so two concurrent edits can never
+ *   silently overwrite each other; conflicting writes are retried against the
+ *   fresh manifest.
  * - Only the newest MAX_BACKUPS backups are kept.
  */
 
@@ -17,14 +19,12 @@ export const BACKUP_PREFIX = "metadata/backups/";
 export const MAX_BACKUPS = 50;
 const MAX_ATTEMPTS = 4;
 
-export type Bucket = Pick<R2Bucket, "get" | "put" | "list" | "delete" | "head">;
-
 export type StoredManifest = { manifest: Manifest; etag: string; body: string };
 
-export async function readManifest(bucket: Bucket): Promise<StoredManifest | null> {
-  const object = await bucket.get(MANIFEST_KEY);
+export async function readManifest(bucket: ObjectStore): Promise<StoredManifest | null> {
+  const object = await bucket.getText(MANIFEST_KEY);
   if (!object) return null;
-  const body = await object.text();
+  const body = object.body;
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);
@@ -45,7 +45,7 @@ function randomNonce(): string {
   return crypto.randomUUID().slice(0, 8);
 }
 
-const JSON_METADATA = { contentType: "application/json; charset=utf-8", cacheControl: "no-store" };
+const JSON_CONTENT = { contentType: "application/json; charset=utf-8", cacheControl: "no-store" };
 
 export type MutationOutcome<T> = { manifest: Manifest; result: T };
 
@@ -55,7 +55,7 @@ export type MutationOutcome<T> = { manifest: Manifest; result: T };
  * may be called again if another write wins the race.
  */
 export async function mutateManifest<T>(
-  bucket: Bucket,
+  bucket: ObjectStore,
   mutate: (current: Manifest | null) => MutationOutcome<T> | Promise<MutationOutcome<T>>,
   now: () => string = () => new Date().toISOString(),
 ): Promise<MutationOutcome<T> & { etag: string }> {
@@ -67,12 +67,12 @@ export async function mutateManifest<T>(
     let backup: string | null = null;
     if (current) {
       backup = backupKey(now(), randomNonce());
-      await bucket.put(backup, current.body, { httpMetadata: JSON_METADATA });
+      await bucket.putText(backup, current.body, JSON_CONTENT);
     }
 
-    const written = await bucket.put(MANIFEST_KEY, body, {
-      httpMetadata: JSON_METADATA,
-      ...(current ? { onlyIf: { etagMatches: current.etag } } : {}),
+    const written = await bucket.putText(MANIFEST_KEY, body, {
+      ...JSON_CONTENT,
+      ...(current ? { ifMatch: current.etag } : { ifNoneMatch: "*" as const }),
     });
 
     if (written) {
@@ -81,41 +81,34 @@ export async function mutateManifest<T>(
     }
 
     // Another write landed first: drop the redundant backup and retry.
-    if (backup) await bucket.delete(backup).catch(() => undefined);
+    if (backup) await bucket.deleteMany([backup]).catch(() => undefined);
   }
   throw new HttpError(409, "Content was being updated at the same time. Please try again.");
 }
 
 export type BackupInfo = { key: string; uploaded: string; size: number };
 
-export async function listBackups(bucket: Bucket): Promise<BackupInfo[]> {
-  const backups: BackupInfo[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await bucket.list({ prefix: BACKUP_PREFIX, cursor, limit: 1000 });
-    for (const object of page.objects) {
-      backups.push({ key: object.key, uploaded: object.uploaded.toISOString(), size: object.size });
-    }
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
+export async function listBackups(bucket: ObjectStore): Promise<BackupInfo[]> {
+  const objects = await bucket.list(BACKUP_PREFIX);
+  const backups = objects.map((object) => ({ key: object.key, uploaded: object.lastModified ?? "", size: object.size }));
   // Keys embed an ISO timestamp, so lexical order is chronological.
   return backups.sort((a, b) => b.key.localeCompare(a.key));
 }
 
-export async function pruneBackups(bucket: Bucket, keep = MAX_BACKUPS): Promise<number> {
+export async function pruneBackups(bucket: ObjectStore, keep = MAX_BACKUPS): Promise<number> {
   const backups = await listBackups(bucket);
   const stale = backups.slice(keep).map((backup) => backup.key);
-  if (stale.length > 0) await bucket.delete(stale);
+  if (stale.length > 0) await bucket.deleteMany(stale);
   return stale.length;
 }
 
-export async function readBackup(bucket: Bucket, key: string): Promise<Manifest> {
+export async function readBackup(bucket: ObjectStore, key: string): Promise<Manifest> {
   if (!key.startsWith(BACKUP_PREFIX) || key.includes("..")) throw new HttpError(400, "Invalid backup key.");
-  const object = await bucket.get(key);
+  const object = await bucket.getText(key);
   if (!object) throw new HttpError(404, "Backup not found.");
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await object.text());
+    parsed = JSON.parse(object.body);
   } catch {
     throw new HttpError(422, "This backup is not valid JSON.");
   }

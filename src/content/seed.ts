@@ -1,5 +1,5 @@
-import { normalizeOrders } from "./manifest";
-import type { Aspect, Discipline, Manifest, MediaKind, Placement, Project } from "./types";
+import { normalizeOrders } from "./manifest.js";
+import type { Aspect, Discipline, Manifest, MediaKind, Placement, Project } from "./types.js";
 
 /**
  * The portfolio content that used to be hardcoded in `src/data/content.ts`,

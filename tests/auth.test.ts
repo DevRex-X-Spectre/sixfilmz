@@ -8,8 +8,8 @@ import {
   readCookie,
   timingSafeEqual,
   verifySessionToken,
-} from "../server/auth";
-import type { Env } from "../server/env";
+} from "../server/auth.js";
+import type { Env } from "../server/env.js";
 
 const SECRET = "x".repeat(48);
 

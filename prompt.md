@@ -1,128 +1,105 @@
-Task: Implement Dynamic Content Management with Cloudflare R2
+# Task: Refactor Existing Cloudflare R2 Integration for Vercel Deployment
 
-You are working on an existing creative portfolio website for a professional photographer, videographer, cinematographer, video editor, and motion designer.
+The dynamic content management system has already been implemented in this codebase. This task is a continuation of the existing implementation, not a new implementation or redesign.
 
-The website has already been designed and implemented. Your task is to extend the existing codebase by replacing hardcoded portfolio content with a dynamic content management system powered by Cloudflare R2 and JSON metadata.
+## 1. Vercel Compatibility
 
-1. Preserve the Existing Website
+The entire application, including the frontend and backend, will be deployed on Vercel. Cloudflare R2 will be used exclusively for media and JSON metadata storage.
 
-- Do not redesign the website.
-- Do not change the existing visual identity, typography, colors, spacing, animations, layouts, or overall user experience.
-- Do not unnecessarily modify existing components.
-- Preserve the current responsive design and visual structure.
-- Refactor existing content sections to consume dynamic data instead of hardcoded content.
+- Inspect the existing implementation before making changes.
+- Replace native Cloudflare R2 bindings with the S3-compatible API using AWS SDK v3.
+- Remove dependencies on Wrangler, Cloudflare Pages, and Cloudflare-specific runtime bindings where no longer required.
+- Create a centralized, reusable, server-only R2 storage client.
+- Ensure both existing R2 buckets are accessible through the S3-compatible API.
 
-2. Cloudflare R2 Storage
+## 2. Direct Browser-to-R2 Uploads
 
-Use Cloudflare R2 as the primary storage for photographs, videos, thumbnails, and other uploaded media.
+This is the most critical requirement.
 
-Use JSON metadata stored in R2 to manage portfolio content. Do not introduce PostgreSQL, MongoDB, Supabase Database, or any traditional database.
+Images and videos may exceed 100 MB, 200 MB, or more. Under no circumstances should the actual media payload pass through the Vercel backend.
 
-Organize uploaded assets using a predictable storage structure, separating videos, photographs, thumbnails, and metadata.
+Implement or verify the following workflow:
 
-Implement secure server-side R2 operations. Never expose storage credentials or privileged API secrets in client-side code.
+- The authenticated admin requests a short-lived presigned upload URL from the backend.
+- The browser uploads the actual media file directly to Cloudflare R2.
+- Use multipart uploads for large files, with upload progress, retries, cancellation, and interrupted-upload recovery.
+- The backend verifies successful upload completion before saving the associated JSON metadata.
+- Apply the same direct upload approach to photographs, videos, thumbnails, and cover images.
 
-For large video uploads, implement direct browser-to-R2 uploads using presigned URLs and multipart uploads where appropriate. Do not route large video files through the application server.
+Vercel should only handle authentication, upload authorization, metadata, validation, and storage-management requests.
 
-3. Dynamic Content Management
+Do not proxy media uploads through Vercel or send media files through API routes, server actions, or Base64 payloads.
 
-Refactor all existing components that display portfolio content so they can consume dynamic data.
+## 3. Storage and Metadata
 
-The system must support:
+Maintain the existing two-bucket architecture:
 
-- Adding new photographs and videos.
-- Editing project titles and descriptions.
-- Updating thumbnails and cover images.
-- Managing categories and tags.
-- Publishing and unpublishing projects.
-- Deleting existing content.
-- Retrieving and displaying content dynamically.
+- Media bucket: photographs, videos, thumbnails, and cover images.
+- Private metadata bucket: JSON content metadata and backups.
 
-Maintain the existing component designs. Components should receive their content through reusable data structures rather than relying on hardcoded content.
+Preserve all existing metadata structures, content placement controls, categories, display ordering, publication states, and content management functionality.
 
-4. Admin Dashboard
+Ensure metadata updates remain protected against concurrent writes and accidental data loss.
 
-Implement a secure admin dashboard that allows the creator to manage the website's content independently.
+## 4. Environment Variables
 
-The dashboard must provide clear content-placement controls.
+Replace the Cloudflare-specific configuration with Vercel-compatible environment variables.
 
-Every upload must have a designated destination, such as:
+```env
+ADMIN_PASSWORD=
+SESSION_SECRET=
 
-- Landing Page
-- Gallery Page
-- Photography Section
-- Videography Section
-- Cinematography Section
-- Motion Design Section
+R2_ACCOUNT_ID=
+R2_ACCESS_KEY_ID=
+R2_SECRET_ACCESS_KEY=
 
-Use the actual pages and sections available in the existing codebase. Do not create unnecessary sections or assume that every listed destination exists.
+R2_MEDIA_BUCKET_NAME=
+R2_METADATA_BUCKET_NAME=
+R2_PUBLIC_BASE_URL=
+```
 
-The creator must know exactly where each uploaded item will appear on the public website.
+Update the environment variable example file and relevant setup documentation.
 
-Allow the creator to select the appropriate destination when uploading or editing a project.
+Keep all privileged credentials strictly server-side.
 
-5. Dynamic Layout and Media Rendering
+Provide the exact Cloudflare R2 CORS policy required for direct browser uploads from the deployed Vercel origin, including exposed ETag headers for multipart uploads.
 
-This is an important requirement.
+## 5. Media Delivery
 
-Uploaded content must fit naturally into the existing website layouts and grids.
+Ensure public photographs and videos are delivered directly from the configured R2 media endpoint without proxying their contents through Vercel.
 
-- Preserve the existing grid structures and layout behaviour.
-- Support different image aspect ratios and video dimensions.
-- Use appropriate object-fit and responsive rendering behaviour.
-- Ensure portrait, landscape, square, and wide-format media display correctly.
-- Automatically populate the appropriate grid positions based on the existing layout.
-- Avoid broken grids, unexpected spacing, image distortion, and overflowing content.
-- Respect any existing featured-content, hero, or gallery positioning rules.
+Preserve video playback, seeking, responsive rendering, aspect ratios, and existing layout behaviour.
 
-Content placement must be controlled through metadata rather than manually editing the frontend every time new content is uploaded.
+The application will initially use a Vercel-provided domain. Do not assume ownership of a custom domain. Clearly document any limitations of the media delivery configuration.
 
-6. Metadata Structure
+## 6. Preserve Existing Functionality
 
-Create a consistent JSON structure for every portfolio project.
+Do not redesign, rebuild, or unnecessarily refactor the application.
 
-Each item should support:
+Preserve:
+- Existing public-facing website design.
+- Existing admin dashboard.
+- Dynamic content management.
+- Content placement and destination controls.
+- Responsive grids and media rendering.
+- Authentication.
+- Uploading, editing, publishing, unpublishing, and deleting content.
+- JSON metadata and backup functionality.
 
-- Unique ID
-- Title
-- Description
-- Category
-- Media type
-- Media storage key or URL
-- Thumbnail or cover image
-- Destination page
-- Destination section
-- Display order or position
-- Aspect ratio or media dimensions
-- Publication status
-- Upload timestamp
+Do not introduce databases, engagement features, likes, or additional paid services.
 
-Ensure the structure is extensible without introducing unnecessary complexity.
+## 7. Final Verification
 
-7. Implementation Requirements
+Inspect the completed implementation and ensure:
 
-- Inspect the existing codebase before making changes.
-- Identify every component and page currently using hardcoded portfolio content.
-- Reuse existing components wherever possible.
-- Centralize content retrieval and management.
-- Implement secure authentication for the admin dashboard.
-- Ensure metadata updates and media operations are handled safely.
-- Implement backup protection for JSON metadata updates.
-- Handle upload failures, deletion failures, missing media, and empty content states gracefully.
-- Keep the implementation maintainable and consistent with the existing project architecture.
+- The application builds successfully for Vercel.
+- No actual media upload passes through Vercel.
+- Both R2 buckets are accessible.
+- All existing admin functionality remains operational.
+- Large media uploads are supported.
+- No privileged credentials are exposed to the browser.
+- Existing content and visual design remain intact.
 
-8. Scope Restrictions
+At completion, provide a concise summary of the changes, required environment variables, CORS configuration, and any remaining deployment requirements.
 
-Do not implement a like system, comments, analytics dashboard, or other engagement features at this stage.
-
-Do not introduce additional databases or paid third-party services.
-
-Do not rebuild the website from scratch.
-
-Expected Outcome
-
-An existing portfolio that looks and behaves exactly as it currently does, but whose content is fully dynamic and manageable through a private admin dashboard.
-
-The creator should be able to upload a photograph or video, specify exactly where it should appear, provide its metadata, and publish it without requiring code changes or developer intervention.
-
-Prioritize preserving the existing design, reusable components, reliable R2 integration, and precise content positioning.
+Implement the changes directly in the existing codebase rather than merely providing recommendations.

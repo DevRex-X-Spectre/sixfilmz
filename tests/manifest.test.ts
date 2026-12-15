@@ -8,8 +8,8 @@ import {
   upsertProject,
   validateProjectInput,
   type ProjectInput,
-} from "../src/content/manifest";
-import type { Manifest } from "../src/content/types";
+} from "../src/content/manifest.js";
+import type { Manifest } from "../src/content/types.js";
 
 const NOW = "2026-12-15T10:00:00.000Z";
 let counter = 0;

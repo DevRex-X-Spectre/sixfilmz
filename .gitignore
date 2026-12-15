@@ -4,7 +4,11 @@ dist
 *.local
 .vite
 .verify
-.dev.vars
 .env
-.wrangler
-.functions-build
+.vercel
+.api-check
+.env.*
+!.env.example
+
+# Local media staging for upload via /admin (never committed)
+media-import/

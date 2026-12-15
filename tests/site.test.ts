@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { validateProjectInput } from "../src/content/manifest";
-import { SEED_PROJECTS, legacyDisciplines } from "../src/content/seed";
-import { buildSiteContent, filterGallery, formatDuration, galleryTileLayout, resolveMediaUrl } from "../src/content/site";
-import type { MediaItem, Project } from "../src/content/types";
+import { validateProjectInput } from "../src/content/manifest.js";
+import { SEED_PROJECTS, legacyDisciplines } from "../src/content/seed.js";
+import { buildSiteContent, filterGallery, formatDuration, galleryTileLayout, resolveMediaUrl } from "../src/content/site.js";
+import type { MediaItem, Project } from "../src/content/types.js";
 
 /** The order and filters of the hardcoded gallery before the migration. */
 const LEGACY_GALLERY = [

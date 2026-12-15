@@ -1,4 +1,4 @@
-import { DESTINATIONS, destinationId, findDestination } from "./destinations";
+import { DESTINATIONS, destinationId, findDestination } from "./destinations.js";
 import type {
   Aspect,
   Discipline,
@@ -9,7 +9,7 @@ import type {
   PrimaryMedia,
   Project,
   PublicationStatus,
-} from "./types";
+} from "./types.js";
 
 /**
  * Pure manifest logic shared by the API and the tests: validation,
