@@ -19,28 +19,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
 
       - name: Install dependencies
+        id: install
         run: npm ci --no-audit --no-fund
 
       - name: Lint
         run: npm run lint
 
       - name: Typecheck (site, admin, Pages Functions)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
       - name: Unit tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
       - name: Build site
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx vite build
 
       - name: Bundle Pages Functions
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run check:functions
 
