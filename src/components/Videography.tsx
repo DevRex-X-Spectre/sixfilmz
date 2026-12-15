@@ -1,5 +1,6 @@
 import type { MediaItem } from "../data/content";
-import { videographyWorks } from "../data/content";
+import { useSiteContent } from "../content/ContentProvider";
+import { filterGallery } from "../content/site";
 import { Reveal } from "./Reveal";
 import { WorkCard } from "./WorkCard";
 
@@ -8,6 +9,7 @@ type Props = {
 };
 
 export function Videography({ onOpen }: Props) {
+  const videographyWorks = filterGallery(useSiteContent().content.gallery, "videography");
   const [featured, second, ...rest] = videographyWorks;
   if (!featured || !second) return null;
 

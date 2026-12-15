@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { Volume2, VolumeX } from "lucide-react";
+import { DEFAULT_SLOT_MEDIA, useSiteContent } from "../content/ContentProvider";
 import { socials } from "../data/content";
 import { cameraAudio } from "../lib/cameraAudio";
 
@@ -17,6 +18,7 @@ export function AboutPage({ onOpenContact }: Props) {
   const flashOverlayRef = useRef<HTMLDivElement | null>(null);
   const [videoMuted, setVideoMuted] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const showreel = useSiteContent().content.showreel ?? DEFAULT_SLOT_MEDIA.showreel;
 
   const playIntroSequence = () => {
     void cameraAudio.playCinemaWhoosh();
@@ -423,9 +425,11 @@ export function AboutPage({ onOpenContact }: Props) {
           <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-neutral-950 shadow-2xl group">
             <div className="aspect-video w-full relative bg-black">
               <video
+                key={showreel?.src}
                 ref={videoRef}
-                src="/videos/typography.mp4"
-                poster="/posters/typography.jpg"
+                src={showreel?.src}
+                poster={showreel?.poster}
+                aria-label={showreel?.title}
                 autoPlay
                 loop
                 muted

@@ -1,8 +1,10 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ArrowLeft } from "lucide-react";
+import { useSiteContent } from "../content/ContentProvider";
+import { filterGallery, galleryTileLayout } from "../content/site";
+import type { Discipline } from "../content/types";
 import type { MediaItem } from "../data/content";
-import { galleryItems } from "../data/content";
 import { WorkCard } from "./WorkCard";
 import { cameraAudio } from "../lib/cameraAudio";
 
@@ -13,8 +15,18 @@ type Props = {
 
 type Category = "All" | "Cinematography" | "Videography" | "Photography";
 
+const categoryDiscipline: Record<Category, Discipline | "all"> = {
+  All: "all",
+  Cinematography: "cinematography",
+  Videography: "videography",
+  Photography: "photography",
+};
+
 export function GalleryPage({ onOpenMedia, onNavigateHome }: Props) {
   const [selectedCategory, setSelectedCategory] = useState<Category>("All");
+  const { status, content } = useSiteContent();
+  const galleryItems = content.gallery;
+  const isLoading = status === "loading";
   const containerRef = useRef<HTMLDivElement | null>(null);
   
   // Camera Lens & Transition Refs
@@ -28,30 +40,10 @@ export function GalleryPage({ onOpenMedia, onNavigateHome }: Props) {
 
   const categories: Category[] = ["All", "Cinematography", "Videography", "Photography"];
 
-  const filteredItems = useMemo(() => {
-    if (selectedCategory === "All") return galleryItems;
-    if (selectedCategory === "Cinematography") {
-      return galleryItems.filter(
-        (item) =>
-          item.category.toLowerCase().includes("cinematic") ||
-          item.category.toLowerCase().includes("aerial") ||
-          item.category.toLowerCase().includes("motion")
-      );
-    }
-    if (selectedCategory === "Videography") {
-      return galleryItems.filter(
-        (item) =>
-          item.kind === "video" ||
-          item.category.toLowerCase().includes("commercial") ||
-          item.category.toLowerCase().includes("documentary") ||
-          item.category.toLowerCase().includes("event")
-      );
-    }
-    if (selectedCategory === "Photography") {
-      return galleryItems.filter((item) => item.kind === "photo");
-    }
-    return galleryItems;
-  }, [selectedCategory]);
+  const filteredItems = useMemo(
+    () => (isLoading ? [] : filterGallery(galleryItems, categoryDiscipline[selectedCategory])),
+    [galleryItems, isLoading, selectedCategory],
+  );
 
   // Master Camera Lens 50mm Opening Sequence on Mount
   useEffect(() => {
@@ -195,7 +187,7 @@ export function GalleryPage({ onOpenMedia, onNavigateHome }: Props) {
         }
       );
     }
-  }, [selectedCategory]);
+  }, [selectedCategory, filteredItems]);
 
   return (
     <div ref={containerRef} className="relative min-h-screen bg-black text-white overflow-hidden selection:bg-white selection:text-black">
@@ -418,10 +410,7 @@ export function GalleryPage({ onOpenMedia, onNavigateHome }: Props) {
         <div ref={gridContainerRef} className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3 lg:gap-8">
           {filteredItems.map((item, index) => {
             const isPhotography = selectedCategory === "Photography";
-            const isHero = index === 0;
-            const isMidFeature = index === 3 || index === 6;
-            const isMobileSpan2 = !isPhotography && (isHero || isMidFeature || index === 9);
-            const isLgSpan2 = !isPhotography && (isHero || index === 3 || index === 6);
+            const { mobileSpan2: isMobileSpan2, desktopSpan2: isLgSpan2 } = galleryTileLayout(item, index, isPhotography);
 
             const spanClass = isPhotography
               ? "col-span-1"
@@ -440,7 +429,7 @@ export function GalleryPage({ onOpenMedia, onNavigateHome }: Props) {
           })}
         </div>
 
-        {filteredItems.length === 0 && (
+        {!isLoading && filteredItems.length === 0 && (
           <div className="py-24 text-center">
             <p className="text-neutral-400 font-light">No productions cataloged in this category.</p>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Maximize2, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { useSiteContent } from "../content/ContentProvider";
 import type { MediaItem } from "../data/content";
-import { galleryItems } from "../data/content";
 import { useLockBody } from "../hooks/useLockBody";
 import { formatTime } from "../lib/time";
 
@@ -13,6 +13,7 @@ type Props = {
 
 export function Viewer({ item, onClose, onOpen }: Props) {
   useLockBody(Boolean(item));
+  const galleryItems = useSiteContent().content.gallery;
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const hideTimer = useRef<number | null>(null);
@@ -156,6 +157,7 @@ export function Viewer({ item, onClose, onOpen }: Props) {
               key={item.src}
               ref={videoRef}
               className="mx-auto max-h-[72vh] w-full object-contain md:max-h-[78vh]"
+              aria-label={item.description ? `${item.title}. ${item.description}` : item.title}
               autoPlay
               playsInline
               poster={item.poster}

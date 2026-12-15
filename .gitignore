@@ -4,3 +4,7 @@ dist
 *.local
 .vite
 .verify
+.dev.vars
+.env
+.wrangler
+.functions-build

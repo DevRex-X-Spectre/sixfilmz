@@ -93,6 +93,10 @@ export function WorkCard({
           <img
             src={image}
             alt={item.title}
+            onError={(event) => {
+              // Missing or deleted media: keep the card's dark frame instead of a broken image icon.
+              event.currentTarget.style.visibility = "hidden";
+            }}
             className={`work-image h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
               isPlaying ? "opacity-0" : "opacity-100"
             }`}
