@@ -1,4 +1,6 @@
 import { ArrowRight, Camera, Clapperboard, Video } from "lucide-react";
+import { DEFAULT_SLOT_MEDIA, useSiteContent } from "../content/ContentProvider";
+import { coverImage } from "../content/site";
 import { services } from "../data/content";
 import { Reveal } from "./Reveal";
 
@@ -9,6 +11,8 @@ const icons = {
 };
 
 export function Services() {
+  const { content } = useSiteContent();
+
   return (
     <section id="services-section" className="scroll-mt-28 px-4 py-24 sm:px-6 sm:py-32">
       <div className="mx-auto max-w-7xl">
@@ -21,16 +25,20 @@ export function Services() {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           {services.map((service) => {
             const Icon = icons[service.icon];
+            const cover = content.services[service.id] ?? DEFAULT_SLOT_MEDIA.services[service.id];
+            const image = cover ? coverImage(cover) : "";
             return (
               <Reveal key={service.id} variant={service.reveal} delay={service.delay}>
                 <a href={service.href} className="service-card group relative block cursor-pointer">
                   <div className="relative aspect-[4/5] overflow-hidden rounded-2xl border border-gray-800/50 bg-gradient-to-br from-gray-900 to-gray-950 transition-all duration-700 group-hover:border-gray-700/50">
                     <div className="absolute inset-0 opacity-35">
-                      <img
-                        src={service.image}
-                        alt=""
-                        className="service-image h-full w-full object-cover transition-all duration-700 ease-out"
-                      />
+                      {image && (
+                        <img
+                          src={image}
+                          alt=""
+                          className="service-image h-full w-full object-cover transition-all duration-700 ease-out"
+                        />
+                      )}
                     </div>
                     <div
                       className={`service-glow absolute inset-0 bg-gradient-to-br transition-all duration-700 ${service.glow}`}

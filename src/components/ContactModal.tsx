@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ComponentType } from "react";
 import gsap from "gsap";
 import { ArrowUpRight, Instagram, Linkedin, MessageCircle, X, Youtube } from "lucide-react";
 import { artist, socials } from "../data/content";
@@ -272,11 +272,11 @@ export function ContactModal({ open, onClose }: Props) {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {otherSocials.map((social) => {
-              let Icon = MessageCircle;
+              let Icon: ComponentType<{ className?: string }> = MessageCircle;
               if (social.id === "instagram") Icon = Instagram;
               if (social.id === "youtube") Icon = Youtube;
               if (social.id === "linkedin") Icon = Linkedin;
-              if (social.id === "x") Icon = XIcon as any;
+              if (social.id === "x") Icon = XIcon;
 
               return (
                 <a

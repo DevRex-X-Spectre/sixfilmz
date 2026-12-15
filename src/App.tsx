@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { MediaItem } from "./data/content";
+import { ContentProvider } from "./content/ContentProvider";
 import { AboutPage } from "./components/AboutPage";
 import { CameraLensIntro } from "./components/CameraLensIntro";
 import { ContactModal } from "./components/ContactModal";
@@ -14,7 +15,30 @@ import { Navbar } from "./components/Navbar";
 import { SelectedWorks } from "./components/SelectedWorks";
 import { Services } from "./components/Services";
 
+// The admin dashboard ships as a separate chunk so visitors never download it.
+const AdminApp = lazy(() => import("./admin/AdminApp"));
+
+function isAdminPath(pathname: string) {
+  return pathname === "/admin" || pathname.startsWith("/admin/");
+}
+
 export default function App() {
+  if (typeof window !== "undefined" && isAdminPath(window.location.pathname)) {
+    return (
+      <Suspense fallback={<div className="min-h-screen bg-black" />}>
+        <AdminApp />
+      </Suspense>
+    );
+  }
+
+  return (
+    <ContentProvider>
+      <PublicSite />
+    </ContentProvider>
+  );
+}
+
+function PublicSite() {
   const [currentPath, setCurrentPath] = useState(() => {
     if (typeof window !== "undefined") {
       const p = window.location.pathname;

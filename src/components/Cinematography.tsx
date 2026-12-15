@@ -1,5 +1,6 @@
 import type { MediaItem } from "../data/content";
-import { cinematographyFeatured, cinematographyWorks } from "../data/content";
+import { useSiteContent } from "../content/ContentProvider";
+import { filterGallery } from "../content/site";
 import { Reveal } from "./Reveal";
 import { WorkCard } from "./WorkCard";
 
@@ -8,6 +9,12 @@ type Props = {
 };
 
 export function Cinematography({ onOpen }: Props) {
+  const [cinematographyFeatured, ...cinematographyWorks] = filterGallery(
+    useSiteContent().content.gallery,
+    "cinematography",
+  );
+  if (!cinematographyFeatured) return null;
+
   return (
     <section
       id="cinematography-section"

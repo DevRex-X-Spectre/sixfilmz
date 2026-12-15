@@ -1,5 +1,6 @@
 import type { MediaItem } from "../data/content";
-import { photographyWorks } from "../data/content";
+import { useSiteContent } from "../content/ContentProvider";
+import { filterGallery } from "../content/site";
 import { Reveal } from "./Reveal";
 import { WorkCard } from "./WorkCard";
 
@@ -17,6 +18,7 @@ const spans = [
 ];
 
 export function Photography({ onOpen }: Props) {
+  const photographyWorks = filterGallery(useSiteContent().content.gallery, "photography");
   return (
     <section id="photography-section" className="scroll-mt-28 px-4 py-24 sm:px-6 sm:py-32">
       <div className="mx-auto max-w-7xl">

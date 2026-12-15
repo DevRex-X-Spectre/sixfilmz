@@ -1,0 +1,17 @@
+# Cloudflare Pages configuration (static site in ./dist + Pages Functions in ./functions).
+# Secrets are NOT stored here: set them in the Cloudflare dashboard
+# (Pages project > Settings > Variables and Secrets) or in a local .dev.vars file.
+# See .env.example for the full list.
+name = "sixfilmz"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Public bucket: photos, videos and thumbnails under media/.
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "sixfilmz-media"
+
+# Private bucket: metadata/manifest.json and metadata/backups/.
+[[r2_buckets]]
+binding = "METADATA_BUCKET"
+bucket_name = "sixfilmz-metadata"

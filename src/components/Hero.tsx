@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ChevronDown } from "lucide-react";
+import { DEFAULT_SLOT_MEDIA, useSiteContent } from "../content/ContentProvider";
 
 const TITLE_TOP = "Welcome to";
 
@@ -15,6 +16,7 @@ const PARTICLES = [
 ];
 
 export function Hero() {
+  const reel = useSiteContent().content.hero ?? DEFAULT_SLOT_MEDIA.hero;
   const stageRef = useRef<HTMLElement | null>(null);
   const titleWrapperRef = useRef<HTMLDivElement | null>(null);
   const kickerRef = useRef<HTMLParagraphElement | null>(null);
@@ -256,17 +258,20 @@ export function Hero() {
     >
       {/* Background Cinematic Reel */}
       <div className="vignette absolute inset-0">
-        <video
-          className="hero-image h-full w-full object-cover"
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster="/posters/IMG_0176.jpg"
-          aria-label="Aerial cinematography reel"
-        >
-          <source src="/videos/hero-loop.mp4" type="video/mp4" />
-        </video>
+        {reel && (
+          <video
+            key={reel.src}
+            className="hero-image h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster={reel.poster}
+            aria-label={reel.description ?? reel.title}
+          >
+            <source src={reel.src} />
+          </video>
+        )}
       </div>
 
       <div className="hero-blur pointer-events-none absolute inset-0 bg-black/45" />

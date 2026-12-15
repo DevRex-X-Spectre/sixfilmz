@@ -1,5 +1,5 @@
+import { useSiteContent } from "../content/ContentProvider";
 import type { MediaItem } from "../data/content";
-import { selectedWorks } from "../data/content";
 import { Reveal } from "./Reveal";
 import { WorkCard } from "./WorkCard";
 
@@ -8,8 +8,11 @@ type Props = {
 };
 
 export function SelectedWorks({ onOpen }: Props) {
-  const [featured, left, right, wide] = selectedWorks;
-  if (!featured || !left || !right || !wide) return null;
+  const { status, content } = useSiteContent();
+  const { featured, left, right, wide } = content.selectedWorks;
+  // Wait for managed content so visitors never see a swap from fallback items.
+  if (status === "loading") return null;
+  if (!featured && !left && !right && !wide) return null;
 
   return (
     <section id="results-section" className="scroll-mt-28 px-4 pt-24 pb-24 sm:px-6 sm:pt-32 sm:pb-32">
@@ -26,26 +29,32 @@ export function SelectedWorks({ onOpen }: Props) {
         </Reveal>
 
         <div className="space-y-10 md:space-y-16">
-          <WorkCard item={featured} overlay="bottom-lg" onOpen={onOpen} framed />
+          {featured && <WorkCard item={featured} overlay="bottom-lg" onOpen={onOpen} framed />}
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
-            <WorkCard
-              item={left}
-              delay={0.1}
-              onOpen={onOpen}
-              className="md:mt-10"
-              tilt="left"
-            />
-            <WorkCard
-              item={right}
-              delay={0.2}
-              onOpen={onOpen}
-              className="md:-mt-6"
-              tilt="right"
-            />
-          </div>
+          {(left || right) && (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-10">
+              {left && (
+                <WorkCard
+                  item={left}
+                  delay={0.1}
+                  onOpen={onOpen}
+                  className="md:mt-10"
+                  tilt="left"
+                />
+              )}
+              {right && (
+                <WorkCard
+                  item={right}
+                  delay={0.2}
+                  onOpen={onOpen}
+                  className={left ? "md:-mt-6" : "md:col-start-2 md:-mt-6"}
+                  tilt="right"
+                />
+              )}
+            </div>
+          )}
 
-          <WorkCard item={wide} overlay="bottom-lg" onOpen={onOpen} />
+          {wide && <WorkCard item={wide} overlay="bottom-lg" onOpen={onOpen} />}
 
           <div className="pt-6 text-center">
             <Reveal delay={0.2}>

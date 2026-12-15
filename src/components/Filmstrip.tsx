@@ -1,6 +1,8 @@
-import { photographyWorks } from "../data/content";
+import { useSiteContent } from "../content/ContentProvider";
+import { filterGallery } from "../content/site";
 
 export function Filmstrip() {
+  const photographyWorks = filterGallery(useSiteContent().content.gallery, "photography");
   const frames = [...photographyWorks, ...photographyWorks];
 
   return (
