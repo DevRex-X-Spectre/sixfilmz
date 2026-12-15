@@ -150,10 +150,13 @@ export function bareEtag(etag: string | undefined): string {
 const quoted = (etag: string) => `"${bareEtag(etag)}"`;
 
 class R2Bucket implements MediaStore {
-  constructor(
-    private readonly client: S3Client,
-    private readonly bucket: string,
-  ) {}
+  private readonly client: S3Client;
+  private readonly bucket: string;
+
+  constructor(client: S3Client, bucket: string) {
+    this.client = client;
+    this.bucket = bucket;
+  }
 
   async getText(key: string): Promise<TextObject | null> {
     try {

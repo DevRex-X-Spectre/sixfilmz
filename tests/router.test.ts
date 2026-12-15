@@ -53,7 +53,8 @@ describe("api router", () => {
     const cookie = (login.headers.get("Set-Cookie") ?? "").split(";")[0];
     const response = await handleApiRequest(request("GET", "admin/manifest", { headers: { Cookie: cookie } }), "admin/manifest", authEnv);
     expect(response.status).toBe(503);
-    expect((await response.json()).error).toMatch(/R2_ACCOUNT_ID/);
+    const data = (await response.json()) as { error: string };
+    expect(data.error).toMatch(/R2_ACCOUNT_ID/);
   });
 });
 
