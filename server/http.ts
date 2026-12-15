@@ -1,3 +1,5 @@
+import type { Env } from "./env.js";
+
 export class HttpError extends Error {
   readonly status: number;
   readonly details?: string[];
@@ -21,6 +23,17 @@ export function errorResponse(error: unknown): Response {
   }
   if (error instanceof Error && "status" in error && typeof error.status === "number") {
     return json({ error: error.message }, { status: error.status });
+  }
+  if (error instanceof Error && "$metadata" in error) {
+    // An R2 (S3 API) failure: report the error code, never credentials or URLs.
+    console.error("Storage error", error.name, error.message);
+    const hint =
+      error.name === "AccessDenied" || error.name === "InvalidAccessKeyId" || error.name === "SignatureDoesNotMatch"
+        ? " Check the R2 API token and its access to both buckets."
+        : error.name === "NoSuchBucket"
+          ? " Check R2_MEDIA_BUCKET_NAME and R2_METADATA_BUCKET_NAME."
+          : "";
+    return json({ error: `Storage request failed (${error.name}).${hint}` }, { status: 502 });
   }
   console.error("Unhandled API error", error);
   return json({ error: "Something went wrong on the server. Please try again." }, { status: 500 });
@@ -53,4 +66,19 @@ export function requireString(body: Record<string, unknown>, field: string, maxL
     throw new HttpError(400, `"${field}" is required.`);
   }
   return value.trim();
+}
+
+export type RouteContext = {
+  request: Request;
+  env: Env;
+  /** Named path parameters, e.g. `{ id }` for `admin/projects/:id`. */
+  params: Record<string, string>;
+};
+
+export type RouteHandler = (context: RouteContext) => Promise<Response>;
+
+/** Client address for throttling; Vercel sets these headers on every request. */
+export function clientAddress(request: Request): string {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  return forwarded || request.headers.get("x-real-ip") || "unknown";
 }

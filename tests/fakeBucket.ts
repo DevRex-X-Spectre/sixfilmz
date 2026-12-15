@@ -1,52 +1,53 @@
-import type { Bucket } from "../server/store";
+import type { ObjectInfo, ObjectStore, PutTextOptions } from "../server/r2.js";
 
-type Entry = { body: string; etag: string; uploaded: Date };
+type Entry = { body: string; etag: string; uploaded: Date; contentType?: string; size: number };
 
-/** In-memory stand-in for the subset of R2Bucket the server uses. */
-export class FakeBucket {
+/** In-memory stand-in for an R2 bucket, honouring S3 conditional-write semantics. */
+export class FakeBucket implements ObjectStore {
   readonly objects = new Map<string, Entry>();
   private counter = 0;
-  /** Called before each conditional put; lets tests simulate a concurrent writer. */
+  /** Called before each put; lets tests simulate a concurrent writer. */
   beforePut?: (key: string) => void;
 
-  asBucket(): Bucket {
-    return this as unknown as Bucket;
-  }
-
-  write(key: string, body: string): Entry {
+  write(key: string, body: string, extra: { contentType?: string; size?: number } = {}): Entry {
     this.counter += 1;
-    const entry = { body, etag: `etag-${this.counter}`, uploaded: new Date(Date.UTC(2026, 0, 1, 0, 0, this.counter)) };
+    const entry = {
+      body,
+      etag: `etag-${this.counter}`,
+      uploaded: new Date(Date.UTC(2026, 0, 1, 0, 0, this.counter)),
+      contentType: extra.contentType,
+      size: extra.size ?? body.length,
+    };
     this.objects.set(key, entry);
     return entry;
   }
 
-  async get(key: string) {
+  async getText(key: string) {
     const entry = this.objects.get(key);
-    if (!entry) return null;
-    return { etag: entry.etag, text: async () => entry.body };
+    return entry ? { body: entry.body, etag: entry.etag } : null;
   }
 
-  async head(key: string) {
+  async head(key: string): Promise<ObjectInfo | null> {
     const entry = this.objects.get(key);
-    return entry ? { key, etag: entry.etag } : null;
+    return entry ? { key, size: entry.size, etag: entry.etag, contentType: entry.contentType } : null;
   }
 
-  async put(key: string, value: string, options?: { onlyIf?: { etagMatches?: string } }) {
+  async putText(key: string, body: string, options: PutTextOptions) {
     this.beforePut?.(key);
-    const expected = options?.onlyIf?.etagMatches;
-    if (expected !== undefined && this.objects.get(key)?.etag !== expected) return null;
-    const entry = this.write(key, value);
-    return { key, etag: entry.etag, size: value.length };
+    const existing = this.objects.get(key);
+    if (options.ifMatch !== undefined && existing?.etag !== options.ifMatch) return null;
+    if (options.ifNoneMatch === "*" && existing) return null;
+    const entry = this.write(key, body, { contentType: options.contentType });
+    return { etag: entry.etag };
   }
 
-  async delete(keys: string | string[]) {
-    for (const key of Array.isArray(keys) ? keys : [keys]) this.objects.delete(key);
+  async deleteMany(keys: string[]) {
+    for (const key of keys) this.objects.delete(key);
   }
 
-  async list(options: { prefix?: string }) {
-    const objects = [...this.objects.entries()]
-      .filter(([key]) => key.startsWith(options.prefix ?? ""))
-      .map(([key, entry]) => ({ key, uploaded: entry.uploaded, size: entry.body.length }));
-    return { objects, truncated: false, cursor: undefined };
+  async list(prefix: string): Promise<ObjectInfo[]> {
+    return [...this.objects.entries()]
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, entry]) => ({ key, size: entry.size, etag: entry.etag, lastModified: entry.uploaded.toISOString() }));
   }
 }

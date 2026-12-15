@@ -44,8 +44,14 @@ export const MULTIPART_THRESHOLD = 64 * MiB;
 export const MULTIPART_PART_SIZE = 16 * MiB;
 /** Upper bound on presigned part URLs issued per request. */
 export const MAX_PARTS_PER_REQUEST = 100;
-/** Presigned URLs stay valid for one hour. */
-export const PRESIGN_EXPIRY_SECONDS = 3600;
+/**
+ * Presigned URLs are short-lived (15 minutes). Storage checks the expiry when
+ * a request starts, so a slow transfer that began in time still completes;
+ * multipart uploads request part URLs in small batches as they go.
+ */
+export const PRESIGN_EXPIRY_SECONDS = 15 * 60;
+/** Media keys are unique per upload, so objects can be cached forever. */
+export const MEDIA_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export function isUploadPurpose(value: unknown): value is UploadPurpose {
   return value === "video" || value === "photo" || value === "thumbnail";

@@ -1,24 +1,41 @@
 /**
- * Bindings and secrets available to the Pages Functions.
+ * Server-only configuration, read from environment variables.
  *
- * Bindings are declared in `wrangler.toml`; secrets are configured in the
- * Cloudflare dashboard (or `.dev.vars` locally). See `.env.example`.
+ * On Vercel these are set under Project › Settings › Environment Variables;
+ * locally `npm run dev` loads them from `.env.local` (see `.env.example`).
+ * None of these values are ever sent to the browser.
  */
 export interface Env {
-  /** Public media bucket (photos, videos, thumbnails). */
-  MEDIA_BUCKET: R2Bucket;
-  /** Private bucket holding the JSON manifest and its backups. */
-  METADATA_BUCKET: R2Bucket;
-
   ADMIN_PASSWORD?: string;
   SESSION_SECRET?: string;
 
   R2_ACCOUNT_ID?: string;
   R2_ACCESS_KEY_ID?: string;
   R2_SECRET_ACCESS_KEY?: string;
+  /** Public media bucket (photos, videos, thumbnails, covers). */
   R2_MEDIA_BUCKET_NAME?: string;
-  /** Public base URL of the media bucket, e.g. https://media.example.com */
+  /** Private bucket holding the JSON manifest and its backups. */
+  R2_METADATA_BUCKET_NAME?: string;
+  /** Public base URL serving the media bucket, e.g. https://pub-xxxx.r2.dev */
   R2_PUBLIC_BASE_URL?: string;
 }
 
-export type AppContext = EventContext<Env, string, Record<string, unknown>>;
+const KEYS = [
+  "ADMIN_PASSWORD",
+  "SESSION_SECRET",
+  "R2_ACCOUNT_ID",
+  "R2_ACCESS_KEY_ID",
+  "R2_SECRET_ACCESS_KEY",
+  "R2_MEDIA_BUCKET_NAME",
+  "R2_METADATA_BUCKET_NAME",
+  "R2_PUBLIC_BASE_URL",
+] as const satisfies readonly (keyof Env)[];
+
+export function readEnv(source: Record<string, string | undefined> = process.env): Env {
+  const env: Env = {};
+  for (const key of KEYS) {
+    const value = source[key]?.trim();
+    if (value) env[key] = value;
+  }
+  return env;
+}

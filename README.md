@@ -1,20 +1,26 @@
 # sixfilmz
 
 Portfolio site for SIX STUDIO (React 19 + Vite + Tailwind 4), with portfolio content managed from a private admin
-dashboard and stored in Cloudflare R2.
+dashboard and stored in Cloudflare R2. Deployed on Vercel.
 
 - Public site: `/`, `/gallery`, `/about`
 - Admin dashboard: `/admin`
 
 ## How content works
 
+The whole app (static site and API) runs on **Vercel**. Cloudflare R2 is used only as storage, through its
+S3-compatible API.
+
 ```
-Browser ──GET /api/content──▶ Pages Function ──▶ R2 (metadata bucket)  metadata/manifest.json
-   │                                                                   metadata/backups/*.json
-   └──── images / videos ───────────────────────▶ R2 (media bucket, public URL)
-                                                                       media/videos/<id>/<file>
-Admin ──presigned PUT / multipart──▶ R2 media bucket                   media/photos/<id>/<file>
-                                                                       media/thumbnails/<id>/<file>
+Browser ──GET /api/content──▶ Vercel Function ──S3 API──▶ R2 metadata bucket (private)
+   │                          (api/router.ts)              metadata/manifest.json, metadata/backups/*.json
+   │
+   └──── images / videos (direct) ─────────────────────▶ R2 media bucket (public URL)
+                                                           media/videos/<id>/<file>
+Admin ──1. "may I upload?"──▶ Vercel Function              media/photos/<id>/<file>
+  │   ◀── short-lived presigned URL(s) ──┘                 media/thumbnails/<id>/<file>  (covers)
+  └──2. PUT file / parts (direct) ─────────────────────▶ R2 media bucket
+  └──3. "done" ──▶ Vercel Function verifies the object in R2, then saves the JSON metadata
 ```
 
 - **No database.** All metadata lives in one JSON manifest (`metadata/manifest.json`) in a private R2 bucket. The
@@ -34,42 +40,87 @@ Admin ──presigned PUT / multipart──▶ R2 media bucket                  
   Slots are exclusive: assigning a project to an occupied slot replaces the previous one, and the dashboard says so
   before you save.
 - **Components are unchanged visually.** They read from `ContentProvider` (`src/content/ContentProvider.tsx`), which
-  loads `/api/content` once. If the API is unreachable or R2 has not been initialised, the site falls back to the
-  original built-in portfolio (`src/content/seed.ts`), so it never renders empty by accident.
+  loads `/api/content` once. If the API is unreachable, R2 is not configured, or R2 has not been initialised, the site
+  falls back to the original built-in portfolio (`src/content/seed.ts`), so it never renders empty by accident.
 - **Safe writes.** Every manifest change first copies the current manifest to `metadata/backups/` (newest 50 kept)
-  and is written with an ETag precondition, so concurrent edits are retried instead of overwriting each other. Backups
-  can be restored from the dashboard.
-- **Direct uploads.** Files go straight from the browser to R2 using short-lived presigned URLs. Videos of 64 MB and
-  larger use multipart uploads (16 MB parts, 4 in parallel, retried). File bytes never pass through the server, and R2
-  credentials never reach the browser.
+  and is written conditionally (S3 `If-Match` on the ETag that was read, `If-None-Match: *` for the very first
+  write), so concurrent edits are retried instead of overwriting each other. Backups can be restored from the
+  dashboard.
+- **Direct uploads; media never passes through Vercel.** The API only authorises uploads (presigned URLs valid for
+  15 minutes, one object or one part each) and handles small JSON requests. Files of 64 MB and larger use multipart
+  uploads: 16 MB parts, 4 in parallel, each retried with a fresh URL if needed, cancellable, and **resumable**: if
+  the connection drops or the tab is closed, choosing the same file again continues from the parts already in R2
+  (for up to 6 days). Before any metadata is saved, the API checks that each new file exists in R2 with the declared
+  size and type. Photos, videos and cover images all use this path.
+- **Credentials stay on the server.** R2 keys, the admin password and the session secret are read only by the Vercel
+  Function (`server/`). The browser bundle cannot import server modules (enforced by ESLint).
 
-## One-time Cloudflare setup
+## One-time setup
 
-1. **Create two R2 buckets**, for example `sixfilmz-media` and `sixfilmz-metadata`. Update the bucket names in
-   `wrangler.toml` if you choose different ones.
-2. **Make the media bucket public**: R2 › `sixfilmz-media` › Settings › Custom Domains (recommended, e.g.
-   `media.yourdomain.com`) or enable the r2.dev URL. Keep the metadata bucket private.
-3. **Add a CORS policy to the media bucket** (Settings › CORS policy) so the dashboard can upload directly:
+### 1. Cloudflare R2 (storage only)
+
+1. **Create two R2 buckets**, for example `sixfilmz-media` and `sixfilmz-metadata`.
+2. **Give the media bucket a public URL**: R2 › `sixfilmz-media` › Settings › Public access › enable the
+   **r2.dev development URL** and copy it (looks like `https://pub-xxxxxxxx.r2.dev`). Keep the metadata bucket
+   private (no public access). See *Media delivery* below for what this means.
+3. **Add this CORS policy to the media bucket** (R2 › `sixfilmz-media` › Settings › CORS policy › Edit), replacing
+   `your-project.vercel.app` with your Vercel production domain:
    ```json
    [
      {
-       "AllowedOrigins": ["https://yourdomain.com", "http://localhost:8788"],
+       "AllowedOrigins": ["https://your-project.vercel.app", "http://localhost:5173"],
        "AllowedMethods": ["PUT", "GET", "HEAD"],
-       "AllowedHeaders": ["*"],
+       "AllowedHeaders": ["content-type", "cache-control"],
        "ExposeHeaders": ["ETag"],
        "MaxAgeSeconds": 3600
      }
    ]
    ```
-4. **Create an R2 API token** (R2 › Manage API tokens) with *Object Read & Write* on the media bucket. Note the
-   Access Key ID, Secret Access Key and your Account ID.
-5. **Create the Cloudflare Pages project** from this repository: build command `npm run build`, output directory
-   `dist`. The R2 bindings are read from `wrangler.toml`.
-6. **Set the variables** listed in `.env.example` under Pages › Settings › Variables and Secrets (mark the password,
-   session secret and R2 secret as *Secret*).
-7. Optional but recommended: add a Cloudflare rate-limiting rule for `POST /api/auth/login`.
-8. Open `/admin`, sign in and click **Import current portfolio** to move the existing content into R2. The site looks
-   identical afterwards, and every item becomes editable.
+   - `PUT` + `content-type` / `cache-control` are what the browser sends with presigned uploads.
+   - `ExposeHeaders: ["ETag"]` is **required**: the dashboard reads each part's ETag to complete multipart uploads.
+   - Origins must match exactly (scheme + host, no trailing slash). To upload from a Vercel *preview* deployment, add
+     its URL too. The metadata bucket needs no CORS policy.
+4. **Create an R2 API token**: R2 › Manage API tokens › Create API token › *Object Read & Write*, applied to **both**
+   buckets. Note the Access Key ID, Secret Access Key and your Account ID (shown on the R2 overview page).
+
+### 2. Vercel
+
+1. **Import the repository** in Vercel (Add New › Project). The included `vercel.json` sets everything: Vite build to
+   `dist`, the `/api/*` function, SPA routing and security headers for `/admin`.
+2. **Set the environment variables** from `.env.example` under Project › Settings › Environment Variables (all are
+   server-side; none use the `VITE_` prefix, so none reach the browser):
+
+   | Variable | Value |
+   | --- | --- |
+   | `ADMIN_PASSWORD` | dashboard password, 12+ characters |
+   | `SESSION_SECRET` | random string, 32+ characters (e.g. `openssl rand -base64 48`) |
+   | `R2_ACCOUNT_ID` | Cloudflare account ID |
+   | `R2_ACCESS_KEY_ID` | from the R2 API token |
+   | `R2_SECRET_ACCESS_KEY` | from the R2 API token |
+   | `R2_MEDIA_BUCKET_NAME` | e.g. `sixfilmz-media` |
+   | `R2_METADATA_BUCKET_NAME` | e.g. `sixfilmz-metadata` |
+   | `R2_PUBLIC_BASE_URL` | the media bucket's public URL, e.g. `https://pub-xxxxxxxx.r2.dev` (no trailing slash) |
+
+3. **Deploy**, then put the production URL into the bucket's CORS `AllowedOrigins` if you have not already.
+4. Open `/admin`, sign in and click **Import current portfolio** to move the existing content list into R2. The site
+   looks identical afterwards, and every item becomes editable.
+
+## Media delivery
+
+- Photos and videos uploaded through the dashboard are loaded by visitors **directly from the R2 public URL**
+  (`R2_PUBLIC_BASE_URL`); Vercel never proxies them. R2 serves HTTP range requests, so video seeking works, and each
+  upload is stored with `Cache-Control: public, max-age=31536000, immutable` (keys are unique per upload).
+- **Limitation of the r2.dev URL** (used because no custom domain is assumed): Cloudflare intends it for development.
+  It is rate-limited, does not use Cloudflare's cache, and offers no custom caching, analytics or WAF features. It is
+  fine for a portfolio with modest traffic, but heavy traffic can be throttled. When a domain is available, connect it
+  to the media bucket (R2 › Settings › Custom Domains; the domain must be on Cloudflare DNS), set
+  `R2_PUBLIC_BASE_URL` to it, and add nothing else: existing content keeps working because the manifest stores
+  storage keys, not full URLs.
+- The original built-in portfolio files in `public/` (used by the fallback content and by imported items that have not
+  been replaced yet) are served by Vercel's static CDN, which counts toward Vercel bandwidth. Re-uploading those items
+  through the dashboard moves them to R2.
+- `/api/content` is cached for 30 seconds (browser and Vercel CDN), so published changes reach visitors within about
+  30 seconds.
 
 ## Using the dashboard
 
@@ -80,34 +131,34 @@ Admin ──presigned PUT / multipart──▶ R2 media bucket                  
 - **Site layout**: a live map of each page showing what fills every slot, with up/down ordering for the gallery.
 - **Backups**: restore any of the last 50 versions of the content list.
 
-Changes reach visitors within about 30 seconds (API cache).
-
 ## Development
 
 ```bash
 npm install
-npm run dev        # Vite only: the site uses its built-in fallback content, /admin is unavailable
-cp .env.example .dev.vars   # then fill in values
-npm run dev:full   # build + `wrangler pages dev` with Functions and R2 bindings on http://localhost:8788
+cp .env.example .env.local   # fill in values (optional: without them the site uses its built-in content)
+npm run dev                  # site + /admin + /api on http://localhost:5173 (same handler as on Vercel)
 ```
 
 Checks (all run on GitHub Actions for every push and pull request, see `.github/workflows/ci.yml`):
 
 ```bash
 npm run lint
-npm run typecheck   # site, admin and Pages Functions
+npm run typecheck   # site, admin, API and tests
 npm test            # Vitest unit tests in tests/
-npm run build
-npm run check:functions
+npx vite build
+npm run check:api   # compiles the API and loads it as native Node ESM, like Vercel, then exercises the routes
 ```
+
+CI also runs a full offline `vercel build` to confirm the deployment output (static site + function).
 
 ## Project layout
 
 ```
+api/router.ts       the Vercel Function: every /api/* request (rewritten in vercel.json) lands here
+server/             server-only code: router, auth, R2 client (server/r2.ts), manifest store with backups,
+                    upload verification, route handlers (server/routes/)
 src/content/        shared schema, destinations, validation, seed data, site builders, ContentProvider
-src/admin/          admin dashboard (lazy-loaded at /admin)
+src/admin/          admin dashboard (lazy-loaded at /admin), direct-to-R2 upload client (src/admin/upload.ts)
 src/components/     public site components (unchanged design)
-functions/api/      Cloudflare Pages Functions (public content, auth, admin API, uploads)
-server/             server-side helpers: auth, R2 store with backups, presigning, media cleanup
 tests/              unit tests
 ```

@@ -1,5 +1,5 @@
-import { MEDIA_KEY_PATTERN } from "../src/content/manifest";
-import { HttpError } from "./http";
+import { MEDIA_KEY_PATTERN } from "../src/content/manifest.js";
+import { HttpError } from "./http.js";
 
 export function requireMediaKey(value: unknown): string {
   if (typeof value !== "string" || !MEDIA_KEY_PATTERN.test(value)) throw new HttpError(400, "Invalid storage key.");

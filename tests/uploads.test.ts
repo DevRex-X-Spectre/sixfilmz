@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MEDIA_KEY_PATTERN } from "../src/content/manifest";
-import { MULTIPART_PART_SIZE, buildObjectKey, checkUpload, partCount, sanitizeFilename } from "../src/content/uploads";
+import { MEDIA_KEY_PATTERN } from "../src/content/manifest.js";
+import { MULTIPART_PART_SIZE, buildObjectKey, checkUpload, partCount, sanitizeFilename } from "../src/content/uploads.js";
 
 describe("uploads", () => {
   it("sanitises filenames", () => {

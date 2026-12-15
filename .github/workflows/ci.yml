@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   verify:
-    name: Lint · Typecheck · Test · Build
+    name: Lint · Typecheck · Test · Build (Vercel)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,7 +33,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Typecheck (site, admin, Pages Functions)
+      - name: Typecheck (site, admin, API, tests)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run typecheck
 
@@ -45,7 +45,18 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx vite build
 
-      - name: Bundle Pages Functions
+      - name: API smoke test (compiled, loaded as native Node ESM like on Vercel)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: npm run check:functions
+        run: npm run check:api
 
+      - name: Vercel production build (static site + Node.js function)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          # Offline build with the Vercel CLI; no account or token needed.
+          mkdir -p .vercel
+          echo '{"projectId":"ci","orgId":"ci","settings":{"framework":"vite"}}' > .vercel/project.json
+          npx --yes vercel@latest build --prod --yes
+          test -f .vercel/output/static/index.html
+          test -d .vercel/output/functions/api/router.func
+          grep -q '__route' .vercel/output/config.json
+          echo "Vercel output:" && find .vercel/output -maxdepth 3 -not -path '*/static/assets/*' | head -40

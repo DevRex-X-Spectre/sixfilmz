@@ -1,5 +1,5 @@
-import type { Env } from "./env";
-import { HttpError } from "./http";
+import type { Env } from "./env.js";
+import { HttpError } from "./http.js";
 
 /**
  * Stateless admin sessions: an HMAC-SHA256 signed token kept in an

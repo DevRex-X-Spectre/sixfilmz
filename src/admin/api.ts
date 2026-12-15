@@ -33,7 +33,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       typeof data?.error === "string"
         ? data.error
         : response.status === 404
-          ? "The admin API is not available. Run the site with Cloudflare Pages Functions (npm run dev:full)."
+          ? "The admin API is not available. Run the site with `npm run dev` or deploy it to Vercel."
           : `Request failed (${response.status}).`;
     const details = Array.isArray(data?.details) ? data.details.map(String) : [];
     throw new ApiError(response.status, message, details);
@@ -82,13 +82,15 @@ export const adminApi = {
 
   createUpload: (body: { purpose: string; filename: string; contentType: string; size: number }) =>
     post<
-      | { mode: "single"; key: string; url: string }
+      | { mode: "single"; key: string; url: string; headers: Record<string, string> }
       | { mode: "multipart"; key: string; uploadId: string; partSize: number }
     >("/api/admin/uploads/create", body),
   partUrls: (key: string, uploadId: string, partNumbers: number[]) =>
     post<{ urls: { partNumber: number; url: string }[] }>("/api/admin/uploads/parts", { key, uploadId, partNumbers }),
-  completeUpload: (key: string, uploadId: string, parts: { partNumber: number; etag: string }[]) =>
-    post<{ key: string; size: number }>("/api/admin/uploads/complete", { key, uploadId, parts }),
+  resumeUpload: (key: string, uploadId: string) =>
+    post<{ parts: { partNumber: number; etag: string; size: number }[] }>("/api/admin/uploads/resume", { key, uploadId }),
+  completeUpload: (key: string, uploadId: string, parts: { partNumber: number; etag: string }[], size: number) =>
+    post<{ key: string; size: number }>("/api/admin/uploads/complete", { key, uploadId, parts, size }),
   abortUpload: (key: string, uploadId: string) => post<{ aborted: boolean }>("/api/admin/uploads/abort", { key, uploadId }),
   discardUploads: (keys: string[]) => post<{ deleted: string[]; failed: string[] }>("/api/admin/uploads/discard", { keys }),
 };

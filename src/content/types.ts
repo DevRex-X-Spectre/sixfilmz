@@ -3,7 +3,7 @@
  *
  * These types describe the JSON metadata stored in Cloudflare R2
  * (`metadata/manifest.json`). They are imported by both the public site,
- * the admin dashboard and the Pages Functions, so this file must stay free
+ * the admin dashboard and the API (Vercel Function), so this file must stay free
  * of DOM- or Worker-specific APIs.
  */
 
