@@ -44,24 +44,41 @@ export function BackupsView({ onRestored, onError, onFlash }: Props) {
   };
 
   return (
-    <section className="mt-8 space-y-4">
-      <p className="max-w-3xl text-sm text-neutral-400">
+    <section className="mt-6 space-y-4 sm:mt-8">
+      <p className="max-w-3xl text-sm leading-relaxed text-neutral-400">
         A copy of the content list is saved before every change (the newest 50 are kept). Restoring brings back titles,
         placements and publish states. Media files deleted since then cannot be brought back.
       </p>
       {backups === null ? (
-        <p className="py-10 text-center text-xs uppercase tracking-[0.3em] text-neutral-500">Loading backups</p>
+        <div className="divide-y divide-white/10 rounded-2xl border border-white/10" role="status" aria-label="Loading backups">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="flex items-center justify-between px-4 py-4">
+              <div className="space-y-2">
+                <div className="h-3 w-40 animate-pulse rounded bg-white/[0.06]" />
+                <div className="h-2.5 w-16 animate-pulse rounded bg-white/[0.04]" />
+              </div>
+              <div className="h-9 w-20 animate-pulse rounded-full bg-white/[0.04]" />
+            </div>
+          ))}
+        </div>
       ) : backups.length === 0 ? (
-        <p className="py-10 text-center text-sm text-neutral-500">No backups yet. One is created with the next change.</p>
+        <p className="rounded-3xl border border-dashed border-white/10 px-6 py-16 text-center text-sm text-neutral-500">No backups yet. One is created with the next change.</p>
       ) : (
         <ul className="divide-y divide-white/10 rounded-2xl border border-white/10">
-          {backups.map((backup) => (
-            <li key={backup.key} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <p className="text-sm">{new Date(backup.uploaded).toLocaleString()}</p>
-                <p className="text-xs text-neutral-500">{Math.max(1, Math.round(backup.size / 1024))} KB</p>
+          {backups.map((backup, index) => (
+            <li key={backup.key} className="flex items-center justify-between gap-3 px-4 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm">
+                  {new Date(backup.uploaded).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                </p>
+                <p className="text-xs text-neutral-500">
+                  {index === 0 ? "Most recent · " : ""}
+                  {Math.max(1, Math.round(backup.size / 1024))} KB
+                </p>
               </div>
-              <Button onClick={() => setPending(backup)}>Restore</Button>
+              <Button size="sm" onClick={() => setPending(backup)}>
+                Restore
+              </Button>
             </li>
           ))}
         </ul>

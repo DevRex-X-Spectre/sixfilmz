@@ -34,14 +34,17 @@ export function LayoutView({ manifest, mediaBaseUrl, onEdit, onChanged, onError,
   }, []);
 
   return (
-    <div className="mt-8 space-y-12">
-      <p className="max-w-3xl text-sm text-neutral-400">
+    <div className="mt-6 space-y-10 sm:mt-8 sm:space-y-12">
+      <p className="max-w-3xl text-sm leading-relaxed text-neutral-400">
         This is how the public site is filled right now. Drafts assigned to a spot stay hidden until published. To change what
         appears in a spot, edit a project and pick the spot under "Where it appears".
       </p>
       {pages.map(([pageLabel, defs]) => (
-        <section key={pageLabel} className="space-y-6">
-          <h2 className="text-xl font-light tracking-tight">{pageLabel}</h2>
+        <section key={pageLabel} className="space-y-4 sm:space-y-6">
+          <h2 className="flex items-center gap-3 text-lg font-light tracking-tight sm:text-xl">
+            {pageLabel}
+            <span className="h-px flex-1 bg-white/10" aria-hidden="true" />
+          </h2>
           {defs.map((def) =>
             def.slots ? (
               <SlotGroup key={def.id} def={def} manifest={manifest} mediaBaseUrl={mediaBaseUrl} onEdit={onEdit} />
@@ -66,10 +69,10 @@ export function LayoutView({ manifest, mediaBaseUrl, onEdit, onChanged, onError,
 
 function SlotGroup({ def, manifest, mediaBaseUrl, onEdit }: { def: DestinationDef; manifest: Manifest; mediaBaseUrl: string; onEdit: (project: Project) => void }) {
   return (
-    <div className="rounded-2xl border border-white/10 p-5">
+    <div className="rounded-2xl border border-white/10 p-4 sm:p-5">
       <p className="text-sm font-medium">{def.sectionLabel}</p>
       <p className="mt-1 text-xs text-neutral-500">{def.description}</p>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
         {def.slots?.map((slot) => {
           const holder = manifest.projects.find((project) =>
             project.placements.some((p) => destinationId(p) === def.id && p.slot === slot.id),
@@ -88,13 +91,13 @@ function SlotGroup({ def, manifest, mediaBaseUrl, onEdit }: { def: DestinationDe
               <div className="space-y-1 p-3">
                 <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">{slot.label}</p>
                 {holder ? (
-                  <button type="button" onClick={() => onEdit(holder)} className="text-left text-sm hover:underline">
+                  <button type="button" onClick={() => onEdit(holder)} className="line-clamp-2 min-h-6 text-left text-sm hover:underline">
                     {holder.title}
                   </button>
                 ) : (
                   <p className="text-xs text-neutral-500">{EMPTY_SLOT_BEHAVIOUR[def.id]}</p>
                 )}
-                <p className="text-[11px] text-neutral-600">{slot.hint}</p>
+                <p className="hidden text-[11px] text-neutral-600 sm:block">{slot.hint}</p>
               </div>
             </div>
           );
@@ -152,18 +155,18 @@ function OrderedGroup({
   const features = GALLERY_FEATURE_POSITIONS as readonly number[];
 
   return (
-    <div className="rounded-2xl border border-white/10 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="rounded-2xl border border-white/10 p-4 sm:p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-2xl">
           <p className="text-sm font-medium">{def.sectionLabel}</p>
           <p className="mt-1 text-xs text-neutral-500">{def.description}</p>
           {def.recommendation && <p className="mt-1 text-xs text-neutral-600">{def.recommendation}</p>}
         </div>
         <div className="flex gap-2">
-          <Button onClick={() => setOrder(initial)} disabled={!dirty || saving}>
+          <Button size="sm" className="flex-1 sm:flex-none" onClick={() => setOrder(initial)} disabled={!dirty || saving}>
             Reset
           </Button>
-          <Button variant="primary" onClick={() => void save()} disabled={!dirty || saving}>
+          <Button size="sm" variant="primary" className="flex-1 sm:flex-none" onClick={() => void save()} disabled={!dirty || saving}>
             {saving ? "Saving…" : "Save order"}
           </Button>
         </div>
@@ -177,26 +180,26 @@ function OrderedGroup({
             const cover = coverOf(project, mediaBaseUrl);
             const isFeature = features.includes(index) && (project.aspect === "wide" || project.aspect === "ultrawide");
             return (
-              <li key={project.id} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-2">
-                <span className="w-8 text-center text-xs tabular-nums text-neutral-500">{index + 1}</span>
-                <div className="h-12 w-20 shrink-0 overflow-hidden rounded-lg bg-neutral-950">
+              <li key={project.id} className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] p-2 sm:gap-3">
+                <span className="w-5 shrink-0 text-center text-xs tabular-nums text-neutral-500 sm:w-8">{index + 1}</span>
+                <div className="h-11 w-16 shrink-0 overflow-hidden rounded-lg bg-neutral-950 sm:h-12 sm:w-20">
                   {cover && <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" />}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <button type="button" onClick={() => onEdit(project)} className="truncate text-left text-sm hover:underline">
+                  <button type="button" onClick={() => onEdit(project)} className="block max-w-full truncate text-left text-sm hover:underline">
                     {project.title}
                   </button>
                   <div className="mt-1 flex flex-wrap gap-1.5">
                     {project.status === "draft" && <Badge tone="draft">Draft · hidden</Badge>}
                     {isFeature && <Badge>Double-width tile</Badge>}
-                    <Badge>{project.aspect}</Badge>
+                    <span className="hidden sm:inline-flex"><Badge>{project.aspect}</Badge></span>
                   </div>
                 </div>
-                <div className="flex gap-1">
-                  <Button onClick={() => move(index, -1)} disabled={index === 0 || saving} aria-label={`Move ${project.title} up`}>
+                <div className="flex shrink-0 flex-col gap-1 sm:flex-row">
+                  <Button size="sm" className="!min-h-8 !px-3" onClick={() => move(index, -1)} disabled={index === 0 || saving} aria-label={`Move ${project.title} up`}>
                     ↑
                   </Button>
-                  <Button onClick={() => move(index, 1)} disabled={index === order.length - 1 || saving} aria-label={`Move ${project.title} down`}>
+                  <Button size="sm" className="!min-h-8 !px-3" onClick={() => move(index, 1)} disabled={index === order.length - 1 || saving} aria-label={`Move ${project.title} down`}>
                     ↓
                   </Button>
                 </div>

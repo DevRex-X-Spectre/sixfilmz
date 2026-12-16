@@ -6,7 +6,10 @@ import { UPLOAD_RULES, type UploadPurpose } from "../content/uploads";
 import type { Aspect, Discipline, MediaKind, MediaRef, Placement, PrimaryMedia, Project, PublicationStatus } from "../content/types";
 import { ApiError, adminApi } from "./api";
 import { captureVideoFrame, formatBytes, probeMedia, uploadFile } from "./upload";
-import { Badge, Button, Field, Notice, ProgressBar, inputClass, type NoticeTone } from "./ui";
+import { Badge, Button, Combobox, Field, Notice, ProgressBar, SectionHeading, Select, Toggle, inputClass, type NoticeTone, type SelectOption } from "./ui";
+
+const uploadButtonClass =
+  "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.03] px-5 text-xs uppercase tracking-widest text-neutral-200 transition-colors hover:border-white/40 hover:bg-white/10 focus-within:ring-2 focus-within:ring-white/40 sm:min-h-10";
 
 type Props = {
   project: Project | null;
@@ -242,19 +245,36 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
   const availableDestinations = DESTINATIONS.filter((def) => def.kinds.includes(kind));
 
   return (
-    <div className="fixed inset-0 z-[95] flex justify-end bg-black/70 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="editor-title">
-      <form onSubmit={submit} className="flex h-full w-full max-w-3xl flex-col border-l border-white/10 bg-neutral-950">
-        <div className="flex items-center justify-between gap-4 border-b border-white/10 px-6 py-5">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.3em] text-neutral-500">{isNew ? "New project" : "Edit project"}</p>
-            <h2 id="editor-title" className="text-xl font-light tracking-tight">
+    <div
+      className="fixed inset-0 z-[95] flex justify-end bg-black/70 backdrop-blur-sm animate-[admin-fade_150ms_ease-out]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="editor-title"
+    >
+      <form
+        onSubmit={submit}
+        className="flex h-[100dvh] w-full max-w-3xl flex-col bg-neutral-950 shadow-2xl animate-[admin-sheet_240ms_cubic-bezier(0.2,0.8,0.2,1)] sm:border-l sm:border-white/10 sm:animate-[admin-drawer_240ms_cubic-bezier(0.2,0.8,0.2,1)]"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-5">
+          <div className="min-w-0">
+            <p className="text-[10px] uppercase tracking-[0.3em] text-neutral-500">{isNew ? "New project" : "Edit project"}</p>
+            <h2 id="editor-title" className="truncate text-lg font-light tracking-tight sm:text-xl">
               {title || "Untitled"}
             </h2>
           </div>
-          <Button onClick={cancel}>Close</Button>
+          <button
+            type="button"
+            onClick={cancel}
+            aria-label="Close editor"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 text-neutral-300 transition-colors hover:border-white/40 hover:text-white"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M5 5l10 10M15 5 5 15" strokeLinecap="round" />
+            </svg>
+          </button>
         </div>
 
-        <div className="flex-1 space-y-10 overflow-y-auto px-6 py-6">
+        <div className="flex-1 space-y-8 overflow-y-auto overscroll-contain px-4 py-5 sm:space-y-10 sm:px-6 sm:py-6">
           {error && (
             <Notice tone="error" onDismiss={() => setError(null)}>
               <p>{error.message}</p>
@@ -270,7 +290,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
 
           {/* 1. Media */}
           <section className="space-y-4">
-            <h3 className="text-sm uppercase tracking-widest text-neutral-300">1 · Media</h3>
+            <SectionHeading step="1" title="Media" />
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-3">
                 <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black">
@@ -287,7 +307,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
                 {mediaUpload ? (
                   <ProgressBar value={mediaUpload.progress} label={`Uploading ${mediaUpload.label}`} />
                 ) : (
-                  <label className={`inline-flex cursor-pointer items-center rounded-full border border-white/15 px-4 py-2 text-xs uppercase tracking-widest text-neutral-200 hover:border-white/40 ${!uploadsConfigured || uploading ? "pointer-events-none opacity-40" : ""}`}>
+                  <label className={`${uploadButtonClass} w-full sm:w-auto ${!uploadsConfigured || uploading ? "pointer-events-none opacity-40" : ""}`}>
                     {media ? "Replace photo / video" : "Upload photo or video"}
                     <input
                       type="file"
@@ -320,7 +340,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
                   <ProgressBar value={thumbUpload.progress} label="Uploading cover" />
                 ) : (
                   <div className="flex flex-wrap gap-2">
-                    <label className={`inline-flex cursor-pointer items-center rounded-full border border-white/15 px-4 py-2 text-xs uppercase tracking-widest text-neutral-200 hover:border-white/40 ${!uploadsConfigured || uploading ? "pointer-events-none opacity-40" : ""}`}>
+                    <label className={`${uploadButtonClass} flex-1 sm:flex-none ${!uploadsConfigured || uploading ? "pointer-events-none opacity-40" : ""}`}>
                       {thumbnail ? "Replace cover" : "Upload cover"}
                       <input
                         type="file"
@@ -354,11 +374,12 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
                     onClick={() => setAspect(option.id)}
                     aria-pressed={aspect === option.id}
                     title={option.hint}
-                    className={`rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
+                    className={`flex min-h-14 items-center gap-3 rounded-xl border px-3 py-2 text-left text-xs transition-colors ${
                       aspect === option.id ? "border-white bg-white/10 text-white" : "border-white/10 text-neutral-400 hover:border-white/30"
                     }`}
                   >
-                    {option.label}
+                    <AspectGlyph aspect={option.id} active={aspect === option.id} />
+                    <span>{option.label}</span>
                   </button>
                 ))}
               </div>
@@ -367,25 +388,21 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
 
           {/* 2. Details */}
           <section className="space-y-4">
-            <h3 className="text-sm uppercase tracking-widest text-neutral-300">2 · Details</h3>
+            <SectionHeading step="2" title="Details" />
             <Field label="Title" htmlFor="project-title">
               <input id="project-title" className={inputClass} maxLength={LIMITS.title} value={title} onChange={(e) => setTitle(e.target.value)} required />
             </Field>
             <Field label="Category" htmlFor="project-category" hint='Small label above the title on cards, e.g. "Brand Film" or "Portrait".'>
-              <input
+              <Combobox
                 id="project-category"
                 className={inputClass}
                 maxLength={LIMITS.category}
                 value={category}
-                list="known-categories"
-                onChange={(e) => setCategory(e.target.value)}
+                suggestions={projects.map((entry) => entry.category)}
+                onChange={setCategory}
+                placeholder="e.g. Brand Film"
                 required
               />
-              <datalist id="known-categories">
-                {[...new Set(projects.map((entry) => entry.category))].map((value) => (
-                  <option key={value} value={value} />
-                ))}
-              </datalist>
             </Field>
             <Field label="Description" htmlFor="project-description" hint="Optional. Used for accessibility and future project pages.">
               <textarea
@@ -407,7 +424,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
                     type="button"
                     onClick={() => toggleDiscipline(entry.id)}
                     aria-pressed={disciplines.includes(entry.id)}
-                    className={`rounded-full px-4 py-1.5 text-xs uppercase tracking-widest transition-colors ${
+                    className={`min-h-10 rounded-full px-4 text-xs uppercase tracking-widest transition-colors ${
                       disciplines.includes(entry.id) ? "bg-white text-black" : "border border-white/15 text-neutral-400 hover:text-white"
                     }`}
                   >
@@ -420,10 +437,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
 
           {/* 3. Placement */}
           <section className="space-y-4">
-            <div>
-              <h3 className="text-sm uppercase tracking-widest text-neutral-300">3 · Where it appears</h3>
-              <p className="mt-1 text-xs text-neutral-500">Choose every place on the website this {kind} should show up.</p>
-            </div>
+            <SectionHeading step="3" title="Where it appears" description={`Choose every place on the website this ${kind} should show up.`} />
             <div className="space-y-3">
               {availableDestinations.map((def) => (
                 <DestinationPicker
@@ -440,7 +454,7 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
 
           {/* 4. Publish */}
           <section className="space-y-4">
-            <h3 className="text-sm uppercase tracking-widest text-neutral-300">4 · Visibility</h3>
+            <SectionHeading step="4" title="Visibility" />
             <div className="grid gap-2 sm:grid-cols-2">
               {(["draft", "published"] as const).map((value) => (
                 <button
@@ -452,7 +466,10 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
                     status === value ? "border-white bg-white/10" : "border-white/10 hover:border-white/30"
                   }`}
                 >
-                  <p className="text-sm font-medium">{value === "draft" ? "Draft" : "Published"}</p>
+                  <p className="flex items-center gap-2 text-sm font-medium">
+                    <span className={`h-2 w-2 rounded-full ${value === "draft" ? "bg-amber-400" : "bg-emerald-400"}`} />
+                    {value === "draft" ? "Draft" : "Published"}
+                  </p>
                   <p className="text-xs text-neutral-500">{value === "draft" ? "Saved privately; not shown on the site." : "Visible on the site within a minute."}</p>
                 </button>
               ))}
@@ -461,16 +478,30 @@ export function ProjectEditor({ project, projects, mediaBaseUrl, uploadsConfigur
           </section>
         </div>
 
-        <div className="flex items-center justify-end gap-3 border-t border-white/10 px-6 py-4">
-          <Button onClick={cancel} disabled={saving}>
+        <div className="flex items-center gap-2 border-t border-white/10 bg-neutral-950/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:justify-end sm:gap-3 sm:px-6 sm:py-4">
+          <Button onClick={cancel} disabled={saving} className="flex-1 sm:flex-none">
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={saving || uploading}>
+          <Button type="submit" variant="primary" disabled={saving || uploading} className="flex-[2] sm:flex-none">
             {saving ? "Saving…" : uploading ? "Uploading…" : isNew ? "Create project" : "Save changes"}
           </Button>
         </div>
       </form>
     </div>
+  );
+}
+
+function AspectGlyph({ aspect, active }: { aspect: Aspect; active: boolean }) {
+  const size: Record<Aspect, string> = {
+    wide: "h-[14px] w-6",
+    ultrawide: "h-[10px] w-6",
+    square: "h-4 w-4",
+    portrait: "h-5 w-4",
+  };
+  return (
+    <span className="flex h-6 w-7 shrink-0 items-center justify-center" aria-hidden="true">
+      <span className={`rounded-[3px] border ${active ? "border-white" : "border-neutral-500"} ${size[aspect]}`} />
+    </span>
   );
 }
 
@@ -496,9 +527,29 @@ function DestinationPicker({
   const members = others.filter((project) => project.placements.some((p) => destinationId(p) === def.id)).length;
   const active = Boolean(current);
 
+  const slotOptions: SelectOption[] = def.slots
+    ? [
+        { value: "", label: "Not shown here" },
+        ...def.slots.map((slot) => {
+          const holder = holderOf(slot.id);
+          return {
+            value: slot.id,
+            label: slot.label,
+            description: holder ? `Replaces "${holder.title}"` : slot.hint,
+            meta: holder ? "In use" : "Empty",
+          };
+        }),
+      ]
+    : [];
+  const positionOptions: SelectOption[] = Array.from({ length: members + 1 }, (_, index) => ({
+    value: String(index),
+    label: `Position ${index + 1}`,
+    description: index === 0 ? "First, large tile" : index === members ? "Last" : undefined,
+  }));
+
   return (
-    <div className={`rounded-xl border p-4 transition-colors ${active ? "border-white/40 bg-white/[0.04]" : "border-white/10"}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className={`rounded-2xl border p-4 transition-colors ${active ? "border-white/40 bg-white/[0.04]" : "border-white/10"}`}>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="max-w-md">
           <p className="text-[10px] uppercase tracking-[0.2em] text-neutral-500">{def.pageLabel}</p>
           <p className="text-sm font-medium">{def.sectionLabel}</p>
@@ -507,50 +558,28 @@ function DestinationPicker({
         </div>
 
         {def.slots ? (
-          <select
-            aria-label={`${def.sectionLabel} slot`}
-            className={`${inputClass} w-full sm:w-60`}
-            value={current?.slot ?? ""}
-            onChange={(event) =>
-              onChange(event.target.value ? { page: def.page, section: def.section, slot: event.target.value } : null)
-            }
-          >
-            <option value="">Not shown here</option>
-            {def.slots.map((slot) => {
-              const holder = holderOf(slot.id);
-              return (
-                <option key={slot.id} value={slot.id}>
-                  {slot.label} {holder ? `— replaces "${holder.title}"` : "— empty"}
-                </option>
-              );
-            })}
-          </select>
+          <div className="w-full sm:w-64 sm:shrink-0">
+            <Select
+              label={`${def.sectionLabel} slot`}
+              value={current?.slot ?? ""}
+              options={slotOptions}
+              onChange={(slot) => onChange(slot ? { page: def.page, section: def.section, slot } : null)}
+            />
+          </div>
         ) : (
-          <div className="flex w-full flex-wrap items-center gap-2 sm:w-60">
-            <label className="flex items-center gap-2 text-xs text-neutral-300">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={(event) =>
-                  onChange(event.target.checked ? { page: def.page, section: def.section, order: members } : null)
-                }
-              />
-              Show in this grid
-            </label>
+          <div className="w-full space-y-2 sm:w-64 sm:shrink-0">
+            <Toggle
+              checked={active}
+              label="Show in this grid"
+              onChange={(checked) => onChange(checked ? { page: def.page, section: def.section, order: members } : null)}
+            />
             {current && (
-              <select
-                aria-label="Grid position"
-                className={inputClass}
-                value={current.order ?? members}
-                onChange={(event) => onChange({ ...current, order: Number(event.target.value) })}
-              >
-                {Array.from({ length: members + 1 }, (_, index) => (
-                  <option key={index} value={index}>
-                    Position {index + 1}
-                    {index === 0 ? " (first, large tile)" : index === members ? " (last)" : ""}
-                  </option>
-                ))}
-              </select>
+              <Select
+                label="Grid position"
+                value={String(current.order ?? members)}
+                options={positionOptions}
+                onChange={(order) => onChange({ ...current, order: Number(order) })}
+              />
             )}
           </div>
         )}
