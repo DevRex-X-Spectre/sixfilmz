@@ -568,3 +568,30 @@ body {
     transform: none;
   }
 }
+
+/* Admin dashboard motion (dropdowns, sheets, dialogs). */
+@keyframes admin-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes admin-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes admin-sheet {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-[admin-"] {
+    animation: none !important;
+  }
+}
+
+@keyframes admin-drawer {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
