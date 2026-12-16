@@ -24,8 +24,9 @@ export function LoginScreen({ onSignedIn }: { onSignedIn: () => void }) {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-6">
+    <main className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden px-5 py-[max(2rem,env(safe-area-inset-top))]">
+      <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-[40rem] -translate-x-1/2 rounded-full bg-white/[0.06] blur-3xl" aria-hidden="true" />
+      <form onSubmit={submit} className="relative w-full max-w-sm space-y-6 rounded-3xl border border-white/10 bg-neutral-950/80 p-6 shadow-2xl backdrop-blur-xl animate-[admin-pop_200ms_ease-out] sm:p-8">
         <div>
           <p className="text-[11px] uppercase tracking-[0.3em] text-neutral-500">SIX STUDIO</p>
           <h1 className="mt-2 text-3xl font-light tracking-tight">Content studio</h1>
