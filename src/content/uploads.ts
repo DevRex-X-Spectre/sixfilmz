@@ -24,17 +24,19 @@ export const UPLOAD_RULES: Record<UploadPurpose, UploadRule> = {
     maxBytes: 10 * GiB,
     label: "MP4, MOV or WebM up to 10 GB",
   },
+  // Images share the 300 MB floor every upload must support; large files
+  // still go straight to R2 (multipart from 64 MB), never through Vercel.
   photo: {
     folder: "photos",
     contentTypes: IMAGE_TYPES,
-    maxBytes: 60 * MiB,
-    label: "JPEG, PNG, WebP or AVIF up to 60 MB",
+    maxBytes: 300 * MiB,
+    label: "JPEG, PNG, WebP or AVIF up to 300 MB",
   },
   thumbnail: {
     folder: "thumbnails",
     contentTypes: IMAGE_TYPES,
-    maxBytes: 20 * MiB,
-    label: "JPEG, PNG, WebP or AVIF up to 20 MB",
+    maxBytes: 300 * MiB,
+    label: "JPEG, PNG, WebP or AVIF up to 300 MB",
   },
 };
 

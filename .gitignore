@@ -12,3 +12,5 @@ dist
 
 # Local media staging for upload via /admin (never committed)
 media-import/
+# Generated thumbnails, hero loop, reports and backups from `npm run migrate:media`
+.migration-cache/

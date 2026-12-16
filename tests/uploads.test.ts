@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MEDIA_KEY_PATTERN } from "../src/content/manifest.js";
-import { MULTIPART_PART_SIZE, buildObjectKey, checkUpload, partCount, sanitizeFilename } from "../src/content/uploads.js";
+import { MULTIPART_PART_SIZE, MULTIPART_THRESHOLD, buildObjectKey, checkUpload, partCount, sanitizeFilename } from "../src/content/uploads.js";
 
 describe("uploads", () => {
   it("sanitises filenames", () => {
@@ -22,6 +22,15 @@ describe("uploads", () => {
     expect(checkUpload("thumbnail", "image/png", 0)).toMatch(/empty/);
     expect(checkUpload("photo", "image/png", 10 * 1024 ** 3)).toMatch(/too large/);
     expect(checkUpload("video", "video/mp4", 5 * 1024 ** 3)).toBeNull();
+  });
+
+  it("accepts every media type up to at least 300 MB", () => {
+    const size = 300 * 1024 ** 2;
+    expect(checkUpload("video", "video/mp4", size)).toBeNull();
+    expect(checkUpload("photo", "image/jpeg", size)).toBeNull();
+    expect(checkUpload("thumbnail", "image/webp", size)).toBeNull();
+    // Files this large use multipart uploads straight to R2.
+    expect(size).toBeGreaterThanOrEqual(MULTIPART_THRESHOLD);
   });
 
   it("splits large files into parts", () => {

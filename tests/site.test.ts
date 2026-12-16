@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LEGACY_MEDIA } from "../src/content/legacyMedia.js";
 import { validateProjectInput } from "../src/content/manifest.js";
 import { SEED_PROJECTS, legacyDisciplines } from "../src/content/seed.js";
 import { buildSiteContent, filterGallery, formatDuration, galleryTileLayout, resolveMediaUrl } from "../src/content/site.js";
@@ -50,13 +51,19 @@ describe("seed content reproduces the original site", () => {
     expect(site.selectedWorks.wide?.id).toBe("above-the-blue");
   });
 
-  it("keeps the service card, hero and about media", () => {
-    expect(site.services.cinematography?.poster).toBe("/posters/IMG_0176.jpg");
-    expect(site.services.photography?.src).toBe("/images/IMG_1013.jpg");
-    expect(site.services.videography?.poster).toBe("/posters/cinematic-promotion.jpg");
-    expect(site.hero?.src).toBe("/videos/hero-loop.mp4");
-    expect(site.hero?.poster).toBe("/posters/IMG_0176.jpg");
-    expect(site.showreel?.src).toBe("/videos/typography.mp4");
+  it("keeps the service card, hero and about media, served from their migrated R2 objects", () => {
+    const r2 = (path: string) => `/${LEGACY_MEDIA[path].key}`;
+    expect(site.services.cinematography?.poster).toBe(r2("/posters/IMG_0176.jpg"));
+    expect(site.services.photography?.src).toBe(r2("/images/IMG_1013.jpg"));
+    expect(site.services.videography?.poster).toBe(r2("/posters/cinematic-promotion.jpg"));
+    expect(site.hero?.src).toBe(r2("/videos/hero-loop.mp4"));
+    expect(site.hero?.poster).toBe(r2("/posters/IMG_0176.jpg"));
+    expect(site.showreel?.src).toBe(r2("/videos/typography.mp4"));
+  });
+
+  it("maps every original /public portfolio file to an R2 object", () => {
+    const refs = SEED_PROJECTS.flatMap((project) => [project.media, project.thumbnail]).filter(Boolean);
+    expect(refs.every((ref) => ref?.key && !ref.url)).toBe(true);
   });
 
   it("keeps the duration labels", () => {

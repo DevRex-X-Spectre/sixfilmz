@@ -116,11 +116,38 @@ Admin ──1. "may I upload?"──▶ Vercel Function              media/photo
   to the media bucket (R2 › Settings › Custom Domains; the domain must be on Cloudflare DNS), set
   `R2_PUBLIC_BASE_URL` to it, and add nothing else: existing content keeps working because the manifest stores
   storage keys, not full URLs.
-- The original built-in portfolio files in `public/` (used by the fallback content and by imported items that have not
-  been replaced yet) are served by Vercel's static CDN, which counts toward Vercel bandwidth. Re-uploading those items
-  through the dashboard moves them to R2.
+- The original built-in portfolio (formerly bundled in `public/`) has been migrated to R2 as well, so Vercel no longer
+  hosts or serves any portfolio media. `src/content/legacyMedia.ts` maps the old `/public` paths to their R2 objects;
+  the built-in fallback content uses it together with `R2_PUBLIC_BASE_URL`, which is therefore also read at **build
+  time** (Vercel exposes environment variables to the build by default). Interface assets (logo, favicon, UI sounds)
+  stay in `public/`.
 - `/api/content` is cached for 30 seconds (browser and Vercel CDN), so published changes reach visitors within about
   30 seconds.
+
+## Media migration (`npm run migrate:media`)
+
+A reusable script that imports local media into R2 exactly as if it had been uploaded through the dashboard:
+
+```bash
+npm run migrate:media -- --dry-run   # preview: imports, placements, duplicates, storage estimate; changes nothing
+npm run migrate:media                # upload, verify, write metadata, verify again
+```
+
+- **Plan**: `scripts/media-migration/plan.json` holds the editorial decisions (title, description, category, tags,
+  disciplines, cover frame, destination and order for each video, the hero loop, and known duplicates). Source videos
+  are read from `media-import/` (git-ignored); generated covers and the hero loop go to `.migration-cache/`
+  (git-ignored). No media is ever committed.
+- **Direct to R2**: files go from this machine to the media bucket with presigned URLs (multipart from 64 MB, 3 parts
+  in parallel, retried). Nothing passes through Vercel.
+- **Integrity**: each part's ETag must equal its local MD5 and single uploads must match the file MD5; size and
+  content type are checked with `HEAD` before any metadata references an object.
+- **Idempotent and resumable**: keys are derived from SHA-256 content hashes, objects already in R2 are verified
+  instead of re-uploaded, interrupted multipart uploads resume from `metadata/migrations/media-import-state.json`, and
+  projects that already exist are left untouched (dashboard edits always win). Re-running never creates duplicates.
+- **Safe metadata**: one conditional manifest write through the same code path as the dashboard (validation,
+  exclusive slots, gallery ordering), with an explicit pre-migration backup plus the automatic per-write backup.
+  Projects are published only after all of their files verified.
+- **Report**: `.migration-cache/report.json` (statuses, storage before/after, verification results).
 
 ## Using the dashboard
 
@@ -161,4 +188,5 @@ src/content/        shared schema, destinations, validation, seed data, site bui
 src/admin/          admin dashboard (lazy-loaded at /admin), direct-to-R2 upload client (src/admin/upload.ts)
 src/components/     public site components (unchanged design)
 tests/              unit tests
+scripts/            migrate-media.ts + media-migration/plan.json (npm run migrate:media), API smoke test
 ```

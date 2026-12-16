@@ -63,8 +63,13 @@ function apiDevServer(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss(), apiDevServer()],
+  define: {
+    // The public media URL is not a secret (every media URL contains it). It is
+    // inlined so the built-in fallback content also loads from R2.
+    __MEDIA_BASE_URL__: JSON.stringify((loadEnv(mode, rootDir, "").R2_PUBLIC_BASE_URL ?? "").trim().replace(/\/+$/, "")),
+  },
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "src"),
@@ -74,4 +79,4 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
-});
+}));

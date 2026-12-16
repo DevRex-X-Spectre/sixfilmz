@@ -24,7 +24,8 @@ export type SectionId = "hero" | "services" | "selected-works" | "archive" | "sh
 /**
  * Reference to a stored file. Exactly one of `key` (an object inside the R2
  * bucket) or `url` (an absolute URL or a site-relative path such as
- * `/videos/hero-loop.mp4` for media bundled with the site) is set.
+ * `/audio/calm-ambient.wav` for a file bundled with the site) is set. Portfolio media
+ * always uses `key`.
  */
 export type MediaRef = {
   key?: string;
