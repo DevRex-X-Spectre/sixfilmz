@@ -21,7 +21,8 @@ type ContentState = {
   content: SiteContent;
 };
 
-const FALLBACK_CONTENT = buildSiteContent(SEED_PROJECTS, "");
+/** R2 public URL, inlined at build time from R2_PUBLIC_BASE_URL (see vite.config.ts). */
+const FALLBACK_CONTENT = buildSiteContent(SEED_PROJECTS, __MEDIA_BASE_URL__);
 const REQUEST_TIMEOUT_MS = 8000;
 
 const ContentContext = createContext<ContentState>({

@@ -1,0 +1,236 @@
+{
+  "$comment": "Curated migration plan for `npm run migrate:media`. Paths are relative to the repo root. No media lives in git: source files are read from media-import/ (git-ignored) and public/. Thumbnails and the hero loop are generated into .migration-cache/ (git-ignored). Titles and descriptions describe only what is visible in each video (on-screen text, branding and file names); no client or event details are invented.",
+  "freeAllowanceBytes": 10737418240,
+  "legacy": {
+    "$comment": "Portfolio media bundled in public/ and referenced by the original content (src/content/seed.ts). Each file is uploaded once and every project reference is rewritten from its /public URL to the R2 key.",
+    "files": [
+      "public/videos/cinematic-promotion.mp4",
+      "public/videos/IMG_0176.MP4",
+      "public/videos/IMG_0177.MP4",
+      "public/videos/IMG_0477.MP4",
+      "public/videos/IMG_0479.MP4",
+      "public/videos/IMG_8913.MP4",
+      "public/videos/IMG_8914.MP4",
+      "public/videos/hologram-effect.mp4",
+      "public/videos/typography.mp4",
+      "public/videos/hero-loop.mp4",
+      "public/posters/cinematic-promotion.jpg",
+      "public/posters/IMG_0176.jpg",
+      "public/posters/IMG_0177.jpg",
+      "public/posters/IMG_0477.jpg",
+      "public/posters/IMG_0479.jpg",
+      "public/posters/IMG_8913.jpg",
+      "public/posters/IMG_8914.jpg",
+      "public/posters/hologram-effect.jpg",
+      "public/posters/typography.jpg",
+      "public/images/IMG_4726.jpg",
+      "public/images/IMG_0467.jpg",
+      "public/images/IMG_1013.jpg",
+      "public/images/IMG_0229.jpg",
+      "public/images/IMG_0827.jpg",
+      "public/images/IMG_0254.png"
+    ]
+  },
+  "hero": {
+    "$comment": "New landing hero: a 10.5 s silent loop cut from the strongest new footage (violinist and dancers in front of the LED stage). The full original film is imported unmodified as its own project; only this short background loop is encoded, because a 121 MB, 3-minute file is unsuitable as an autoplaying background.",
+    "projectId": "hero-reel",
+    "source": "media-import/KOMATSU DINNER NIGHT COM.mp4",
+    "start": 112,
+    "duration": 10.5,
+    "posterAt": 118,
+    "title": "Hero Reel",
+    "description": "Landing page background loop: live violin and dance performance in front of the LED stage at the Komatsu dinner night.",
+    "category": "Event Cinema"
+  },
+  "imports": [
+    {
+      "id": "komatsu-dinner-night",
+      "source": "media-import/KOMATSU DINNER NIGHT COM.mp4",
+      "title": "Komatsu Dinner Night",
+      "description": "Evening event film for Komatsu and Pan African Equipment Group: guest arrivals at the branded photo wall, dinner and speeches, a live violin performance and dancers in front of the LED stage.",
+      "category": "Event Cinema",
+      "tags": ["Corporate event", "Live performance", "Dinner"],
+      "disciplines": ["cinematography", "videography"],
+      "thumbnailAt": 116,
+      "placements": [
+        { "page": "landing", "section": "selected-works", "slot": "featured" },
+        { "page": "gallery", "section": "archive", "order": 0 }
+      ]
+    },
+    {
+      "id": "benikrukru-carnival-highlights",
+      "source": "media-import/BENIKRUKRU CHRISTMAS CARNIVAL COM (2).mp4",
+      "title": "Benikrukru Christmas Carnival: Highlights",
+      "description": "Highlights from the Benikrukru Christmas Carnival: guests and hosts backstage, headline performers on the open-air stage and the crowd in full voice.",
+      "category": "Event Cinema",
+      "tags": ["Concert", "Festival", "Crowd"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 120,
+      "placements": [
+        { "page": "landing", "section": "selected-works", "slot": "left" },
+        { "page": "gallery", "section": "archive", "order": 1 }
+      ]
+    },
+    {
+      "id": "family-day",
+      "source": "media-import/IMG_9590.mp4",
+      "title": "Family Day",
+      "description": "Vertical lifestyle film of families at a restaurant and lounge: parents and children together, dining moments and a birthday celebration with sparklers.",
+      "category": "Brand Film",
+      "tags": ["Lifestyle", "Hospitality", "Vertical"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 12,
+      "placements": [
+        { "page": "landing", "section": "selected-works", "slot": "right" },
+        { "page": "gallery", "section": "archive", "order": 2 }
+      ]
+    },
+    {
+      "id": "gala-award-night",
+      "source": "media-import/GALA & AWARD NIGHT FINAL.mp4",
+      "title": "Gala & Award Night",
+      "description": "Highlights from an award and gala night: guests at their tables, addresses from the podium and recognition moments in the hall.",
+      "category": "Event Cinema",
+      "tags": ["Gala", "Awards", "Speeches"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 10,
+      "placements": [
+        { "page": "landing", "section": "selected-works", "slot": "wide" },
+        { "page": "gallery", "section": "archive", "order": 3 }
+      ]
+    },
+    {
+      "id": "benikrukru-carnival-performances",
+      "source": "media-import/BENIKRUKRU CHRISTMAS CARNIVAL COM (1).mp4",
+      "title": "Benikrukru Christmas Carnival: Performances",
+      "description": "Performance edit from the Benikrukru Christmas Carnival: artists on the main stage, fans with hand-painted tributes and a festive Santa appearance.",
+      "category": "Event Cinema",
+      "tags": ["Concert", "Festival", "Performance"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 7.7,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 4 }]
+    },
+    {
+      "id": "blucabana-logo-animation",
+      "source": "media-import/BLUCABANA LOGO ANIMATION COM.mp4",
+      "title": "BluCabana Logo Animation",
+      "description": "A 10-second 3D logo reveal for BluCabana Restaurant & Cafe.",
+      "category": "Motion Cinema",
+      "tags": ["Logo reveal", "3D", "Branding"],
+      "disciplines": ["cinematography", "videography"],
+      "thumbnailAt": 8.6,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 5 }]
+    },
+    {
+      "id": "anniversary-day-two",
+      "source": "media-import/NILOWV DAY 2 FINAL.mp4",
+      "title": "30 Years Anniversary: Day Two",
+      "description": "Second-day coverage of a 30th-anniversary gathering: portraits of attendees, addresses from the podium and candid moments among the guests.",
+      "category": "Event Cinema",
+      "tags": ["Anniversary", "Conference", "Portraits"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 8.3,
+      "placements": [
+        { "page": "landing", "section": "services", "slot": "videography" },
+        { "page": "gallery", "section": "archive", "order": 6 }
+      ]
+    },
+    {
+      "id": "restore-16-days-of-activism",
+      "source": "media-import/RHF-RESTORE-FINAL-COM.mp4",
+      "title": "RESTORE: 16 Days of Activism",
+      "description": "Coverage of a RESTORE project event held during the 16 Days of Activism, with speakers, participants and group portraits.",
+      "category": "Documentary",
+      "tags": ["Advocacy", "Conference", "Documentary"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 126.1,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 7 }]
+    },
+    {
+      "id": "rmafc-pms-contract-signing",
+      "source": "media-import/RMAFC PMS CONTRACT FINAL.mp4",
+      "title": "RMAFC PMS Contract Signing",
+      "description": "Documentary coverage of a contract-signing session: officials around the conference table, remarks and the signing itself.",
+      "category": "Documentary",
+      "tags": ["Corporate", "Government", "Documentary"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 27,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 8 }]
+    },
+    {
+      "id": "komatsu-new-facility",
+      "source": "media-import/KOMATSU NEW FACILITY COM.mp4",
+      "title": "Komatsu New Facility",
+      "description": "Brand film from a Komatsu facility event: machinery on site, conversations between guests and hospitality details.",
+      "category": "Brand Film",
+      "tags": ["Industrial", "Corporate event", "Brand"],
+      "disciplines": ["cinematography", "videography"],
+      "thumbnailAt": 12,
+      "placements": [
+        { "page": "landing", "section": "services", "slot": "cinematography" },
+        { "page": "gallery", "section": "archive", "order": 9 }
+      ]
+    },
+    {
+      "id": "halal-investment-summit-promo",
+      "source": "media-import/AFMAAJ HIS FINAL.mp4",
+      "title": "Halal Investment Summit Promo",
+      "description": "Promotional film for AFMAAJ Consulting's Halal Investment Summit, combining event artwork, motion titles and partner branding.",
+      "category": "Commercial",
+      "tags": ["Promo", "Motion graphics", "Finance"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 5.2,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 10 }]
+    },
+    {
+      "id": "afmaaj-brand-promo",
+      "source": "media-import/AFMAAJ FINAL.mp4",
+      "title": "AFMAAJ Brand Promo",
+      "description": "Motion-graphics promo for AFMAAJ Consulting Limited, with kinetic typography over a trade-show backdrop.",
+      "category": "Motion Cinema",
+      "tags": ["Motion graphics", "Typography", "Promo"],
+      "disciplines": ["cinematography", "videography"],
+      "thumbnailAt": 21.6,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 11 }]
+    },
+    {
+      "id": "usd-debit-card-usdt",
+      "source": "media-import/Funded with USDT USD Debit Card Available to Anyone, Anywhere in the World. - BananaCrystal.mp4",
+      "title": "USD Debit Card, Funded with USDT",
+      "description": "Animated product ad for BananaCrystal's USDT-funded USD debit card, mixing stock footage and illustration and ending with app download links.",
+      "category": "Commercial",
+      "tags": ["Fintech", "Animation", "Ad"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 35.5,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 12 }]
+    },
+    {
+      "id": "boshang-commercial",
+      "source": "media-import/BOSHANG COM.mp4",
+      "title": "Boshang Commercial",
+      "description": "A short commercial mixing live action, animation and product shots of Emzor Paracetamol, ending on a call to action.",
+      "category": "Commercial",
+      "tags": ["Healthcare", "Animation", "Ad"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 39.5,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 13 }]
+    },
+    {
+      "id": "naira-recovery-explainer",
+      "source": "media-import/Does the Naira have a chance for recovery - BananaCrystal (720p, h264).mp4",
+      "title": "Does the Naira Have a Chance for Recovery?",
+      "description": "Explainer video for BananaCrystal on the naira's value, combining interviews, motion graphics and everyday prices.",
+      "category": "Brand Film",
+      "tags": ["Explainer", "Finance", "Motion graphics"],
+      "disciplines": ["videography"],
+      "thumbnailAt": 36.4,
+      "placements": [{ "page": "gallery", "section": "archive", "order": 14 }]
+    }
+  ],
+  "duplicates": [
+    { "source": "media-import/SWII.mp4", "sameAs": "public/videos/IMG_0176.MP4", "reason": "identical SHA-256 (already on the site as \"Above the Blue\")" },
+    { "source": "media-import/SWF.mp4", "sameAs": "public/videos/IMG_0177.MP4", "reason": "identical SHA-256 (already on the site as \"Resort Light\")" },
+    { "source": "media-import/BENIKRUKRU CAROL COM.mp4", "sameAs": "public/videos/IMG_0479.MP4", "reason": "identical SHA-256 (already on the site as \"Held in Frame\")" },
+    { "source": "media-import/AEF.mp4", "sameAs": "media-import/AFMAAJ FINAL.mp4", "reason": "near-duplicate re-encode: different hash, same 107.9 s edit, PSNR 51.4 dB average (visually identical)" }
+  ]
+}

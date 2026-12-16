@@ -4,7 +4,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "node_modules", ".vercel", ".api-check", "scripts", "media-import", "*.html"] },
+  { ignores: ["dist", "node_modules", ".vercel", ".api-check", "scripts/*.mjs", "scripts/*.py", "media-import", ".migration-cache", "*.html"] },
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
@@ -21,7 +21,7 @@ export default tseslint.config(
   },
   {
     // Server code (Vercel Function, storage client, credentials) runs on Node only.
-    files: ["api/**/*.ts", "server/**/*.ts", "tests/**/*.ts"],
+    files: ["api/**/*.ts", "server/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"],
     languageOptions: { globals: globals.node },
   },
   {
